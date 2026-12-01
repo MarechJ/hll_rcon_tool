@@ -446,6 +446,45 @@ class RconAPI(Rcon):
         with enter_session() as sess:
             return [vip_list.to_dict() for vip_list in vip.get_vip_lists(sess)]
 
+    def preview_gameserver_vip_import(
+        self, vip_list_id: int, player_ids: list[str] | None = None
+    ) -> dict:
+        """Preview copying current gameserver VIPs into an owned list."""
+        from rcon.vip_gameserver_import import import_gameserver_vips
+
+        server = server_info_for_rcon(self)
+        Rcon.get_vip_ids.cache_clear()
+        return import_gameserver_vips(
+            vip_list_id=int(vip_list_id),
+            server_number=server.number,
+            game=server.game,
+            gameserver_vips=self.get_vip_ids(),
+            player_ids=player_ids,
+        )
+
+    def import_gameserver_vips(
+        self,
+        vip_list_id: int,
+        player_ids: list[str],
+        preview_token: str,
+        admin_name: str = "CRCON",
+    ) -> dict:
+        """Merge selected, freshly re-read gameserver VIPs into an owned list."""
+        from rcon.vip_gameserver_import import import_gameserver_vips
+
+        server = server_info_for_rcon(self)
+        Rcon.get_vip_ids.cache_clear()
+        return import_gameserver_vips(
+            vip_list_id=int(vip_list_id),
+            server_number=server.number,
+            game=server.game,
+            gameserver_vips=self.get_vip_ids(),
+            player_ids=player_ids,
+            apply=True,
+            admin_name=admin_name,
+            preview_token=preview_token,
+        )
+
     def get_vip_lists_for_server(
         self,
         server_number: int | None = None,

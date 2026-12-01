@@ -32,7 +32,12 @@ const VipTable = memo(
     handleBulkRemove,
     editSelected,
     readOnly = false,
+    canImport = false,
+    rowSelection: controlledSelection,
+    onRowSelectionChange,
+    onImportSelected,
   }) => {
+    const [selection, setSelection] = useState({});
     const [pagination, setPagination] = useState({
       pageIndex: 0,
       pageSize: 50,
@@ -48,6 +53,8 @@ const VipTable = memo(
     const table = useReactTable({
       data: data || [],
       columns,
+      getRowId: (row) => row.player_id,
+      onRowSelectionChange: onRowSelectionChange ?? setSelection,
       getCoreRowModel: getCoreRowModel(),
       getPaginationRowModel: getPaginationRowModel(),
       getSortedRowModel: getSortedRowModel(),
@@ -61,7 +68,8 @@ const VipTable = memo(
         pagination,
         globalFilter,
         columnVisibility,
-        filters: columnFilters,
+        columnFilters,
+        rowSelection: controlledSelection ?? selection,
       },
     });
 
@@ -103,6 +111,21 @@ const VipTable = memo(
             />
           </Stack>
         )}
+        {readOnly && canImport && (
+          <Stack direction="row" alignItems="center" gap={2} sx={{ p: 1 }}>
+            <Button
+              variant="contained"
+              size="small"
+              onClick={onImportSelected}
+              disabled={!selectedRows || isFetching}
+            >
+              Import selected VIPs
+            </Button>
+            <Typography variant="body2">
+              {selectedRows} / {rowsCount} selected
+            </Typography>
+          </Stack>
+        )}
         <TableToolbar>
           <Stack
             direction="row"
@@ -118,11 +141,7 @@ const VipTable = memo(
             />
             <Box sx={{ flexGrow: 1 }} />
             <StatusFilter
-              value={
-                table
-                  .getState()
-                  .columnFilters.find((filter) => filter.id === "status")?.value
-              }
+              value={table.getColumn("status")?.getFilterValue()}
               onChange={(value) => {
                 table.setColumnFilters([{ id: "status", value }]);
               }}

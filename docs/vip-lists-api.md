@@ -746,3 +746,41 @@ Typical HTTP 400 errors include:
 
 Consumers should display the envelope's `error` value and avoid retrying validation
 errors without changing the request.
+
+## First-run setup and importing gameserver VIPs
+
+After seeding a new server's configuration, CRCON creates an empty
+`Default Server #N` list assigned only to that server and selects it as the
+default. This also repairs existing installations with no owned lists applicable
+to the server. Initialization is idempotent, preserves existing default choices,
+and respects an explicitly cleared default when owned lists still exist.
+An unconfigured unknown-VIP policy remains `ignore_unknown`.
+
+In **VIP Management → Gameserver Status**, use **Import gameserver VIPs** to
+preview all current VIPs, or select table rows and use **Import selected VIPs**.
+Choose an owned list assigned to the current server; its default is preselected.
+The preview shows each addition, existing membership, and unsupported identity.
+Confirmation merges new records without modifying existing destination records,
+including inactive or expired records, notes, approvals, and expiration dates.
+
+Native HLLV network identities read directly from the gameserver can be imported
+without a prior player connection or Steam mapping. This does not record a
+player game observation. Steam64 identities reported by an HLLV gameserver are
+skipped. Known CRCON expirations are copied; entries without a known expiration
+remain indefinite, regardless of the destination's default duration.
+
+The import endpoints require all three permissions: `api.can_view_vip_ids`,
+`api.can_view_vip_lists`, and `api.can_add_vip_list_records`.
+
+- `POST /api/preview_gameserver_vip_import`: `vip_list_id` and optional
+  `player_ids` (omit to preview all gameserver VIPs).
+- `POST /api/import_gameserver_vips`: `vip_list_id`, explicit `player_ids`
+  from the preview, and its `preview_token`.
+
+Both return `created`, `existing`, `skipped`, `records`, and `preview_token`.
+In preview, `created` is the number that would be added. Confirmation re-reads
+the connected gameserver and checks the token against current names,
+expirations, and destination membership. A changed preview is rejected and
+rolled back so an expiration cannot silently become indefinite. The token is a
+freshness check, not a sharing credential. Both endpoints operate only on the
+connected server and never accept client-supplied source VIP records.

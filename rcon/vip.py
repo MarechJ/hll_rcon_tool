@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from logging import getLogger
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from rcon.commands import HLLCommandFailedError
@@ -170,6 +170,37 @@ def get_default_vip_list(
 
     default = sess.get(VipListDefault, server_number)
     return default.vip_list if default is not None else None
+
+
+def initialize_default_vip_list(
+    sess: Session, server_number: int | str, *, new_server: bool = False
+) -> VipList | None:
+    """Give a new server a default without replacing an administrator's choice."""
+    server_number = _normalize_server_number(server_number)
+    sess.execute(
+        text("SELECT pg_advisory_xact_lock(764840, :server_number)"),
+        {"server_number": server_number},
+    )
+    existing = get_default_vip_list(sess, server_number)
+    if existing is not None:
+        return existing
+    # Existing lists with no default may reflect an explicit clear action.
+    # Also repair older fresh installations which have no owned lists at all.
+    if not new_server and any(
+        listing.partner_import is None
+        for listing in get_vip_lists_for_server(sess, server_number)
+    ):
+        return None
+    listing = VipList(
+        name=f"Default Server #{server_number}",
+        sync=VipListSyncMethod.IGNORE_UNKNOWN,
+        flags=[],
+    )
+    listing.set_server_numbers([server_number])
+    sess.add(listing)
+    sess.add(VipListDefault(server_number=server_number, vip_list=listing))
+    sess.flush()
+    return listing
 
 
 def set_default_vip_list(
