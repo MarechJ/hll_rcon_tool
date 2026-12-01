@@ -44,6 +44,8 @@ export default function VipListBulkDialog({
   records,
   canChange,
   canDelete,
+  canMove = false,
+  moveOnly = false,
   loading,
   onClose,
   onSubmit,
@@ -59,7 +61,9 @@ export default function VipListBulkDialog({
 
     setStep("configure");
     setAction(
-      canChange
+      moveOnly || (!canChange && canMove)
+        ? "move"
+        : canChange
         ? "deactivate"
         : canDelete
         ? "delete"
@@ -68,7 +72,7 @@ export default function VipListBulkDialog({
     setTextValue("");
     setTargetListId("");
     setExpiresAt(dayjs().add(1, "month"));
-  }, [canChange, canDelete, open]);
+  }, [canChange, canDelete, canMove, moveOnly, open]);
 
   const safeRecords = Array.isArray(records) ? records : [];
   const availableTargetLists = (vipLists ?? []).filter(
@@ -83,15 +87,16 @@ export default function VipListBulkDialog({
   );
 
   const expirationInvalid =
-    action === "expiration" &&
-    (!expiresAt || !expiresAt.isValid());
+    action === "expiration" && (!expiresAt || !expiresAt.isValid());
   const targetListInvalid =
     action === "move" && !Number.isInteger(targetListId);
 
   const buildOperation = () => {
     const operation = {
       kind:
-        action === "delete"
+        action === "move"
+          ? "move"
+          : action === "delete"
           ? "delete"
           : action.startsWith("export_")
           ? "export"
@@ -106,7 +111,12 @@ export default function VipListBulkDialog({
     if (action === "never") operation.expiresAt = null;
     if (action === "description") operation.description = textValue.trim();
     if (action === "notes") operation.notes = textValue.trim();
-    if (action === "move") operation.vipListId = targetListId;
+    if (action === "move") {
+      operation.vipListId = targetListId;
+      operation.expectedExpirationSeconds =
+        availableTargetLists.find((item) => item.id === targetListId)
+          ?.default_expiration_seconds ?? null;
+    }
     if (action === "export_csv") operation.format = "csv";
     if (action === "export_json") operation.format = "json";
 
@@ -136,7 +146,19 @@ export default function VipListBulkDialog({
       const target = availableTargetLists.find(
         (item) => item.id === targetListId
       );
-      return `Records will be moved to “${target?.name ?? "Unknown list"}”.`;
+      const seconds = target?.default_expiration_seconds;
+      const duration = seconds
+        ? seconds % 86400 === 0
+          ? `${seconds / 86400} day(s) from the move`
+          : seconds % 3600 === 0
+          ? `${seconds / 3600} hour(s) from the move`
+          : `${seconds} second(s) from the move`
+        : "never expire";
+      return `Source records will be deleted and replaced by new active records in “${
+        target?.name ?? "Unknown list"
+      }”. They will ${
+        seconds ? "expire " : ""
+      }${duration}. Player identities, names and notes are retained. Destination list flags apply.`;
     }
     if (action === "export_csv") {
       return "Selected records will be downloaded as a portable CSV file.";
@@ -163,7 +185,11 @@ export default function VipListBulkDialog({
       maxWidth="md"
     >
       <DialogTitle>
-        {step === "configure"
+        {moveOnly
+          ? step === "configure"
+            ? "Move VIP records"
+            : "Review VIP move"
+          : step === "configure"
           ? "Configure bulk operation"
           : "Review bulk operation"}
       </DialogTitle>
@@ -176,47 +202,47 @@ export default function VipListBulkDialog({
               records in “{vipList?.name}”.
             </DialogContentText>
 
-            <FormControl fullWidth>
-              <InputLabel id="vip-bulk-action-label">Action</InputLabel>
-              <Select
-                labelId="vip-bulk-action-label"
-                label="Action"
-                value={action}
-                onChange={(event) => setAction(event.target.value)}
-                disabled={loading}
-              >
-                {canChange && (
-                  <MenuItem value="activate">Activate records</MenuItem>
-                )}
-                {canChange && (
-                  <MenuItem value="deactivate">Deactivate records</MenuItem>
-                )}
-                {canChange && (
-                  <MenuItem value="expiration">Set expiration</MenuItem>
-                )}
-                {canChange && (
-                  <MenuItem value="never">Remove expiration</MenuItem>
-                )}
-                {canChange && canEditDescriptions && (
-                  <MenuItem value="description">
-                    Replace manual player name
-                  </MenuItem>
-                )}
-                {canChange && availableTargetLists.length > 0 && (
-                  <MenuItem value="move">
-                    Move to another list
-                  </MenuItem>
-                )}
-                <MenuItem value="export_csv">Export as CSV</MenuItem>
-                <MenuItem value="export_json">Export as JSON</MenuItem>
-                {canChange && (
-                  <MenuItem value="notes">Replace notes</MenuItem>
-                )}
-                {canDelete && (
-                  <MenuItem value="delete">Delete permanently</MenuItem>
-                )}
-              </Select>
-            </FormControl>
+            {!moveOnly && (
+              <FormControl fullWidth>
+                <InputLabel id="vip-bulk-action-label">Action</InputLabel>
+                <Select
+                  labelId="vip-bulk-action-label"
+                  label="Action"
+                  value={action}
+                  onChange={(event) => setAction(event.target.value)}
+                  disabled={loading}
+                >
+                  {canChange && (
+                    <MenuItem value="activate">Activate records</MenuItem>
+                  )}
+                  {canChange && (
+                    <MenuItem value="deactivate">Deactivate records</MenuItem>
+                  )}
+                  {canChange && (
+                    <MenuItem value="expiration">Set expiration</MenuItem>
+                  )}
+                  {canChange && (
+                    <MenuItem value="never">Remove expiration</MenuItem>
+                  )}
+                  {canChange && canEditDescriptions && (
+                    <MenuItem value="description">
+                      Replace manual player name
+                    </MenuItem>
+                  )}
+                  {canMove && availableTargetLists.length > 0 && (
+                    <MenuItem value="move">Move to another list</MenuItem>
+                  )}
+                  <MenuItem value="export_csv">Export as CSV</MenuItem>
+                  <MenuItem value="export_json">Export as JSON</MenuItem>
+                  {canChange && (
+                    <MenuItem value="notes">Replace notes</MenuItem>
+                  )}
+                  {canDelete && (
+                    <MenuItem value="delete">Delete permanently</MenuItem>
+                  )}
+                </Select>
+              </FormControl>
+            )}
 
             {action === "move" && (
               <FormControl fullWidth error={targetListInvalid}>
@@ -239,6 +265,16 @@ export default function VipListBulkDialog({
                   ))}
                 </Select>
               </FormControl>
+            )}
+
+            {action === "move" && (
+              <Alert severity="info">
+                {targetListId
+                  ? operationSummary()
+                  : "Choose a destination list. Moved VIPs become active and start that list's duration again; their previous expiration is replaced."}
+                {!availableTargetLists.length &&
+                  " Create another owned list before moving records."}
+              </Alert>
             )}
 
             {action === "expiration" && (
@@ -268,9 +304,7 @@ export default function VipListBulkDialog({
               <TextField
                 autoFocus
                 label={
-                  action === "description"
-                    ? "New description"
-                    : "New notes"
+                  action === "description" ? "New description" : "New notes"
                 }
                 value={textValue}
                 onChange={(event) => setTextValue(event.target.value)}
@@ -290,6 +324,8 @@ export default function VipListBulkDialog({
             <Alert severity="info">
               {action.startsWith("export_")
                 ? "Export only downloads a file; no records or gameservers are changed."
+                : action === "move"
+                ? "Affected gameservers update after a successful move."
                 : "After a successful change, affected gameservers are notified for synchronization."}
             </Alert>
           </Stack>
@@ -343,6 +379,8 @@ export default function VipListBulkDialog({
             <Alert severity="info">
               {action.startsWith("export_")
                 ? "Export only downloads a file; no records or gameservers are changed."
+                : action === "move"
+                ? "If any selected player already exists in the destination or cannot be moved, none of the selected records will change. Gameservers update after a successful move."
                 : "The database operation is atomic: if one record is invalid, none are changed. Affected gameservers are notified for synchronization after a successful change."}
             </Alert>
           </Stack>
@@ -351,10 +389,7 @@ export default function VipListBulkDialog({
 
       <DialogActions>
         {step === "review" && (
-          <Button
-            onClick={() => setStep("configure")}
-            disabled={loading}
-          >
+          <Button onClick={() => setStep("configure")} disabled={loading}>
             Back
           </Button>
         )}
@@ -369,7 +404,8 @@ export default function VipListBulkDialog({
               loading ||
               safeRecords.length === 0 ||
               expirationInvalid ||
-              targetListInvalid
+              targetListInvalid ||
+              (action === "move" && !canMove)
             }
           >
             Review changes
@@ -379,7 +415,7 @@ export default function VipListBulkDialog({
             color={action === "delete" ? "error" : "primary"}
             variant="contained"
             onClick={handleConfirm}
-            disabled={loading}
+            disabled={loading || (action === "move" && !canMove)}
           >
             {action === "delete"
               ? "Confirm permanent deletion"

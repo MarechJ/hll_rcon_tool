@@ -47,6 +47,7 @@ import ShareIcon from "@mui/icons-material/Share";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import DownloadIcon from "@mui/icons-material/Download";
 import UploadIcon from "@mui/icons-material/Upload";
+import DriveFileMoveOutlinedIcon from "@mui/icons-material/DriveFileMoveOutlined";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import dayjs from "dayjs";
 import { toast } from "react-toastify";
@@ -59,6 +60,7 @@ import VipListRecordDialog from "@/components/VipList/VipListRecordDialog";
 import { ImportPartnerListButton, VipListPartnership } from "@/components/VipList/VipListPartnership";
 import { cmd } from "@/utils/fetchUtils";
 import VipManagementTabs from "@/components/VipManagementTabs";
+import { vipQueryKeys } from "@/queries/vip-query";
 import { PlayerDrawerLink } from "@/components/shared/PlayerDrawerLink";
 import {
   vipListMutationOptions,
@@ -209,6 +211,7 @@ function RecordTable({
   emptyText,
   onEdit,
   onDelete,
+  onMove,
   selectable,
   selectedRecordIds,
   onToggleRecord,
@@ -266,7 +269,7 @@ function RecordTable({
       {title}
     </TableSortLabel>
   );
-  const showActions = Boolean(onEdit || onDelete || onPartnerPolicy || onCopy);
+  const showActions = Boolean(onEdit || onDelete || onMove || onPartnerPolicy || onCopy);
   const selectedSet = new Set(selectedRecordIds);
   const selectableRecords = safeRecords.filter(
     (record) => record.record_type !== "pending"
@@ -470,6 +473,13 @@ function RecordTable({
                             </IconButton>
                           </Tooltip>
                         )}
+                        {!pending && onMove && !importedListIds.includes(record.vip_list_id) && (
+                          <Tooltip title="Move to another list">
+                            <IconButton size="small" aria-label="Move to another list" onClick={() => onMove(record)}>
+                              <DriveFileMoveOutlinedIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        )}
                         {onDelete && (pending || !importedListIds.includes(record.vip_list_id) || (!record.partner_present && !record.partner_excluded)) && (
                           <Tooltip title="Delete record">
                             <IconButton
@@ -544,6 +554,7 @@ export default function VipListsPage() {
   const [shareOnlyList, setShareOnlyList] = useState(null);
   const [recordDialog, setRecordDialog] = useState(null);
   const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
+  const [moveSelection, setMoveSelection] = useState(null);
   const [fileImportOpen, setFileImportOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [selectedRecordIds, setSelectedRecordIds] = useState([]);
@@ -565,6 +576,7 @@ export default function VipListsPage() {
     permissions,
     "can_delete_vip_list_records"
   );
+  const canMoveRecords = canChangeRecords && canAddRecords && canDeleteRecords;
   const canManageShares = hasPermission(permissions, "can_manage_vip_list_shares");
   const canManageImports = hasPermission(permissions, "can_manage_vip_list_imports");
   const canApproveImports = hasPermission(permissions, "can_approve_vip_list_imports");
@@ -741,6 +753,25 @@ export default function VipListsPage() {
     onError: mutationError,
   });
 
+  const moveRecordMutation = useMutation({
+    ...vipListMutationOptions.moveRecords,
+    onSuccess: async (result) => {
+      toast.success(`Moved ${result.moved} VIP record(s) to “${result.vip_list_name}”.`);
+      setSelectedRecordIds([]);
+      setMoveSelection(null);
+      await Promise.all([
+        ...[vipListQueryKeys.activeRecords, vipListQueryKeys.inactiveRecords,
+          vipListQueryKeys.pendingRecords, vipListQueryKeys.playerRecords,
+          vipQueryKeys.list, vipQueryKeys.syncPlan, ["player"]].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey })),
+      ]);
+    },
+    onError: async (error) => {
+      mutationError(error);
+      await refreshLists();
+    },
+  });
+
   const submitList = async (data) => {
     const { setAsDefault, ...listData } = data;
 
@@ -829,7 +860,9 @@ export default function VipListsPage() {
       return;
     }
 
-    if (operation.kind === "delete") {
+    if (operation.kind === "move") {
+      await moveRecordMutation.mutateAsync(operation);
+    } else if (operation.kind === "delete") {
       await bulkDeleteRecords.mutateAsync(operation.recordIds);
     } else {
       const { kind, action, ...data } = operation;
@@ -893,6 +926,7 @@ export default function VipListsPage() {
     deleteRecord.isPending ||
     deletePendingRecord.isPending ||
     bulkEditRecords.isPending ||
+    moveRecordMutation.isPending ||
     bulkDeleteRecords.isPending;
   const mutationPending = listMutationPending || recordMutationPending || applyExpirationPending;
 
@@ -1536,6 +1570,12 @@ export default function VipListsPage() {
                   >
                     Bulk actions
                   </Button>
+                  {canMoveRecords && <Button
+                    variant="outlined"
+                    startIcon={<DriveFileMoveOutlinedIcon />}
+                    onClick={() => setMoveSelection(selectedRecords)}
+                    disabled={recordMutationPending}
+                  >Move selected</Button>}
                 </Stack>
               </Paper>
             )}
@@ -1559,6 +1599,8 @@ export default function VipListsPage() {
               selectedRecordIds={selectedRecordIds}
               onToggleRecord={toggleRecord}
               onToggleRecords={toggleRecords}
+              onMove={!viewingAllLists && !selectedList?.is_imported && canMoveRecords
+                ? (record) => setMoveSelection([record]) : undefined}
               onEdit={!viewingAllLists && canChangeRecords
                 ? (record) => setRecordDialog({ mode: "edit", record })
                 : undefined}
@@ -1591,9 +1633,24 @@ export default function VipListsPage() {
         records={selectedRecords}
         canChange={canChangeRecords}
         canDelete={canDeleteRecords}
-        loading={bulkEditRecords.isPending || bulkDeleteRecords.isPending}
+        canMove={canMoveRecords}
+        loading={bulkEditRecords.isPending || bulkDeleteRecords.isPending || moveRecordMutation.isPending}
         onClose={() => setBulkDialogOpen(false)}
         onSubmit={submitBulkOperation}
+      />
+
+      <VipListBulkDialog
+        open={Boolean(moveSelection)}
+        vipList={selectedList}
+        vipLists={lists}
+        records={moveSelection ?? []}
+        canChange={false}
+        canDelete={false}
+        canMove={canMoveRecords}
+        moveOnly
+        loading={moveRecordMutation.isPending}
+        onClose={() => setMoveSelection(null)}
+        onSubmit={(operation) => moveRecordMutation.mutateAsync(operation)}
       />
 
       <Dialog open={Boolean(copyRecord)} onClose={() => setCopyRecord(null)} fullWidth maxWidth="xs">

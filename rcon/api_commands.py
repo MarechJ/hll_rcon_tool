@@ -850,6 +850,32 @@ class RconAPI(Rcon):
             record_ids=[int(record_id) for record_id in record_ids],
         )
 
+    def move_vip_list_records(
+        self,
+        record_ids: list[int],
+        vip_list_id: int,
+        expected_expiration_seconds: int | None,
+        admin_name: str = "CRCON",
+    ) -> dict:
+        """Re-grant selected VIPs in another list using its initial duration."""
+        from rcon.vip_move import move_vip_list_records
+
+        return move_vip_list_records(
+            record_ids, vip_list_id, expected_expiration_seconds, admin_name
+        )
+
+    def move_vip_list_record(
+        self,
+        record_id: int,
+        vip_list_id: int,
+        expected_expiration_seconds: int | None,
+        admin_name: str = "CRCON",
+    ) -> dict:
+        """Move one VIP record into a fresh destination membership."""
+        return self.move_vip_list_records(
+            [record_id], vip_list_id, expected_expiration_seconds, admin_name
+        )
+
     def delete_vip_list_record(self, record_id: int) -> bool:
         """Delete one VIP list record."""
         return vip.delete_vip_list_record(record_id=int(record_id))

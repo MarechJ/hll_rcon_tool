@@ -784,3 +784,38 @@ expirations, and destination membership. A changed preview is rejected and
 rolled back so an expiration cannot silently become indefinite. The token is a
 freshness check, not a sharing credential. Both endpoints operate only on the
 connected server and never accept client-supplied source VIP records.
+
+## Moving VIP memberships between lists
+
+The record's **Move to another list** action and the **Move selected** button
+open a destination selector and review step. **Bulk actions → Move to another
+list** uses the same operation. Only owned lists are eligible; pending identities
+and partner-managed records remain read-only.
+
+A move deletes each selected source record and creates a new active destination
+record with a new ID and creation time. The destination's default duration starts
+at the move time. A zero or unset default creates an indefinite VIP. This also
+reactivates inactive or expired source entries, as shown in the confirmation.
+Player identity, description and notes are retained; the acting moderator is
+recorded as the administrator. Destination flags apply and source-managed flags
+are reconciled without removing manual flags or other active entitlements.
+
+The whole batch is atomic. An existing destination record (even inactive,
+expired, or pending), missing source, same-list move, duplicate selected player,
+read-only list, or changed destination duration rejects the batch. No existing
+destination membership is overwritten. Both source and destination servers are
+notified after commit; durable ownership tracking permits old-server revocation.
+
+Both endpoints require add, change **and** delete VIP record permissions:
+
+- `POST /api/move_vip_list_record`: `record_id`, `vip_list_id` (destination),
+  `expected_expiration_seconds` (its current duration, including `null` or `0`).
+- `POST /api/move_vip_list_records`: `record_ids`, `vip_list_id`,
+  `expected_expiration_seconds`.
+
+The result contains `moved`, destination `vip_list_id` and `vip_list_name`, and
+new `records`. Each record includes source record/list IDs and the old creation
+time, activation state and expiration for auditing. The HTTP API supplies the
+administrator from the authenticated user. Existing generic edit endpoints
+retain their explicit field-edit behavior; the dedicated move endpoints perform
+the delete-and-regrant operation described here.

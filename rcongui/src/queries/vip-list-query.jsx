@@ -37,10 +37,7 @@ export const vipListQueryOptions = {
 
   defaultList: (serverNumber) =>
     queryOptions({
-      queryKey: [
-        ...vipListQueryKeys.defaultList,
-        serverNumber ?? "current",
-      ],
+      queryKey: [...vipListQueryKeys.defaultList, serverNumber ?? "current"],
       queryFn: () =>
         cmd.GET_DEFAULT_VIP_LIST(
           Number.isInteger(serverNumber)
@@ -180,7 +177,12 @@ export const vipListMutationOptions = {
       }),
   },
   applyExpiration: {
-    mutationFn: ({ vipListId, expectedExpirationSeconds, includeExpired, includeInactive }) =>
+    mutationFn: ({
+      vipListId,
+      expectedExpirationSeconds,
+      includeExpired,
+      includeInactive,
+    }) =>
       cmd.APPLY_VIP_LIST_EXPIRATION({
         payload: {
           vip_list_id: vipListId,
@@ -199,10 +201,7 @@ export const vipListMutationOptions = {
           vip_list_id: data.vipListId,
           description: data.description || null,
           active: data.active,
-          expires_at:
-            data.expiresAt?.toISOString?.() ??
-            data.expiresAt ??
-            null,
+          expires_at: data.expiresAt?.toISOString?.() ?? data.expiresAt ?? null,
           notes: data.notes || null,
         },
         throwRouteError: false,
@@ -218,10 +217,7 @@ export const vipListMutationOptions = {
             ? {}
             : { description: data.description || null }),
           active: data.active,
-          expires_at:
-            data.expiresAt?.toISOString?.() ??
-            data.expiresAt ??
-            null,
+          expires_at: data.expiresAt?.toISOString?.() ?? data.expiresAt ?? null,
           notes: data.notes || null,
         },
         throwRouteError: false,
@@ -261,9 +257,7 @@ export const vipListMutationOptions = {
       }
       if (data.expiresAt !== undefined) {
         payload.expires_at =
-          data.expiresAt?.toISOString?.() ??
-          data.expiresAt ??
-          null;
+          data.expiresAt?.toISOString?.() ?? data.expiresAt ?? null;
       }
 
       return cmd.EDIT_VIP_LIST_RECORDS({
@@ -280,5 +274,21 @@ export const vipListMutationOptions = {
         },
         throwRouteError: false,
       }),
+  },
+  moveRecords: {
+    mutationFn: ({ recordIds, vipListId, expectedExpirationSeconds }) => {
+      const single = recordIds.length === 1;
+      const command = single
+        ? cmd.MOVE_VIP_LIST_RECORD
+        : cmd.MOVE_VIP_LIST_RECORDS;
+      return command({
+        payload: {
+          ...(single ? { record_id: recordIds[0] } : { record_ids: recordIds }),
+          vip_list_id: vipListId,
+          expected_expiration_seconds: expectedExpirationSeconds,
+        },
+        throwRouteError: false,
+      });
+    },
   },
 };

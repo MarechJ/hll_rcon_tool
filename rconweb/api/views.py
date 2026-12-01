@@ -704,6 +704,16 @@ ENDPOINT_PERMISSIONS: dict[Callable, list[str] | set[str] | str] = {
     rcon_api.delete_vip_list_record: "api.can_delete_vip_list_records",
     rcon_api.delete_pending_vip_record: "api.can_delete_vip_list_records",
     rcon_api.delete_vip_list_records: "api.can_delete_vip_list_records",
+    rcon_api.move_vip_list_record: [
+        "api.can_change_vip_list_records",
+        "api.can_add_vip_list_records",
+        "api.can_delete_vip_list_records",
+    ],
+    rcon_api.move_vip_list_records: [
+        "api.can_change_vip_list_records",
+        "api.can_add_vip_list_records",
+        "api.can_delete_vip_list_records",
+    ],
     rcon_api.unblacklist_player: {
         "api.can_delete_blacklist_records",
         "api.can_remove_temp_bans",
@@ -1006,6 +1016,8 @@ RCON_ENDPOINT_HTTP_METHODS: dict[Callable, list[str]] = {
     rcon_api.delete_vip_list_record: ["POST"],
     rcon_api.delete_pending_vip_record: ["POST"],
     rcon_api.delete_vip_list_records: ["POST"],
+    rcon_api.move_vip_list_record: ["POST"],
+    rcon_api.move_vip_list_records: ["POST"],
     rcon_api.unblacklist_player: ["POST"],
     rcon_api.get_webhook_queue_overview: ["GET"],
     rcon_api.get_all_webhook_queues: ["GET"],
