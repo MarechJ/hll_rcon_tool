@@ -18,11 +18,11 @@ from sqlalchemy import select, text
 
 from rcon.commands import HLLCommandFailedError
 from rcon.models import VipList, VipListImport, VipListRecord, enter_session
-from rcon.player_history import _get_set_player
 from rcon.player_id_utils import is_supported_player_id
 from rcon.types import VipListSyncMethod
 from rcon.utils import MISSING, MissingType
 from rcon.vip import (
+    _get_or_create_import_player,
     _merge_vip_server_masks,
     _notify_vip_sync,
     _validate_vip_list_flags,
@@ -453,7 +453,7 @@ def _sync_import_once(vip_list_id: int, *, force: bool = True) -> dict:
             if local_expiry is not None and (expiry is None or local_expiry < expiry):
                 expiry = local_expiry
             if record is None:
-                player = _get_set_player(sess, player_id)
+                player = _get_or_create_import_player(sess, player_id)
                 record = VipListRecord(
                     player=player,
                     vip_list=source.vip_list,

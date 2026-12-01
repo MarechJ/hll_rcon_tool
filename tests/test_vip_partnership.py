@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 
 from rcon.commands import HLLCommandFailedError
-from rcon.models import VipList, VipListShare, enter_session
+from rcon.models import VipList, VipListRecord, VipListShare, enter_session
 from rcon.vip import (
     add_record_to_vip_list,
     create_vip_list,
@@ -255,3 +255,125 @@ def test_failed_partner_fetch_suspends_and_recovery_restores_records(monkeypatch
             assert record.expires_at == partner_expiry
     finally:
         delete_vip_list(imported["id"])
+
+
+@pytest.fixture
+def isolated_partner_import(monkeypatch):
+    monkeypatch.setenv(
+        "RCONWEB_API_SECRET", "test-secret-for-vip-import-encryption-123456"
+    )
+    monkeypatch.setattr("rcon.vip_import._validate_url", lambda url: url)
+    monkeypatch.setattr("rcon.vip_import._notify_vip_sync", lambda *_: None)
+    monkeypatch.setattr("rcon.vip._notify_vip_sync", lambda *_: None)
+    monkeypatch.setattr("rcon.vip_import._send_webhook", lambda *_: None)
+    feed = [
+        {
+            "player_id": str(76561190000000000 + int(uuid4().hex[:8], 16)),
+            "description": None,
+            "expires_at": None,
+        }
+        for _ in range(2)
+    ]
+    monkeypatch.setattr("rcon.vip_import._fetch", lambda *_: feed)
+    listing = create_import(
+        f"Atomic partner {uuid4().hex}",
+        "https://partner.example/api/get_shared_vip_list",
+        "vls_test",
+        approve_new=False,
+        servers=[31],
+        retention_days=0,
+    )
+    try:
+        yield listing, feed
+    finally:
+        delete_vip_list(listing["id"])
+
+
+def test_partner_import_keeps_advisory_lock_for_new_players(
+    isolated_partner_import, monkeypatch
+):
+    from sqlalchemy import text
+
+    import rcon.vip_import as module
+
+    listing, feed = isolated_partner_import
+    original = module._get_or_create_import_player
+    checked = []
+
+    def create_and_check_lock(sess, player_id):
+        player = original(sess, player_id)
+        # A different connection must be unable to enter this same import,
+        # even after the first new PlayerID has been flushed.
+        with enter_session() as other:
+            assert not other.scalar(
+                text("SELECT pg_try_advisory_xact_lock(764839, :list_id)"),
+                {"list_id": listing["id"]},
+            )
+        checked.append(player_id)
+        return player
+
+    monkeypatch.setattr(module, "_get_or_create_import_player", create_and_check_lock)
+    assert sync_import(listing["id"])["new"] == 2
+    assert checked == [row["player_id"] for row in feed]
+
+
+def test_partner_import_rolls_back_whole_feed(isolated_partner_import, monkeypatch):
+    from sqlalchemy import select
+
+    import rcon.vip_import as module
+    from rcon.models import PlayerID
+
+    listing, feed = isolated_partner_import
+    original = module._get_or_create_import_player
+
+    def fail_second_player(sess, player_id):
+        if player_id == feed[1]["player_id"]:
+            raise RuntimeError("Interrupted import")
+        return original(sess, player_id)
+
+    monkeypatch.setattr(module, "_get_or_create_import_player", fail_second_player)
+    with pytest.raises(RuntimeError, match="Interrupted import"):
+        sync_import(listing["id"])
+    with enter_session() as sess:
+        assert (
+            get_player_vip_list_record(sess, feed[0]["player_id"], listing["id"])
+            is None
+        )
+        assert (
+            sess.scalar(
+                select(PlayerID).where(PlayerID.player_id == feed[0]["player_id"])
+            )
+            is None
+        )
+
+
+def test_present_partner_expiry_keeps_first_import_and_approval(
+    isolated_partner_import,
+):
+    from rcon.vip import cleanup_expired_vip_records
+
+    listing, feed = isolated_partner_import
+    sync_import(listing["id"])
+    first_import = datetime.now(UTC) - timedelta(days=2)
+    update_import_settings(
+        listing["id"], approve_new=False, retention_days=0, max_duration_seconds=86400
+    )
+    with enter_session() as sess:
+        record = get_player_vip_list_record(sess, feed[0]["player_id"], listing["id"])
+        record.created_at = first_import
+        record_id = record.id
+    sync_import(listing["id"])
+    cleanup_expired_vip_records()
+    sync_import(listing["id"])
+    with enter_session() as sess:
+        record = get_player_vip_list_record(sess, feed[0]["player_id"], listing["id"])
+        assert record.id == record_id
+        assert record.created_at == first_import
+        assert record.partner_approved and not record.active
+        assert record.expires_at == first_import + timedelta(days=1)
+    # Once removed from the source, ordinary retention cleanup is allowed.
+    feed.pop(0)
+    sync_import(listing["id"])
+    cleanup_expired_vip_records()
+    with enter_session() as sess:
+        assert sess.get(VipListRecord, record_id) is None

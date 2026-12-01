@@ -6,11 +6,13 @@ version of this branch.
 
 ## Final migration layout
 
-The final VIP Lists migration path consists of two revisions:
+The final VIP Lists migration path consists of three revisions:
 
 - `4f3a2c1d9e80` — creates the complete VIP Lists schema.
 - `7a6c5e4d3b21` — migrates legacy `player_vip` data and removes the legacy
   table after validation.
+- `8c2d4e6f901a` — preserves per-server VIP ownership after deletion or scope
+  changes and reconciles untouched generated defaults with migrated lists.
 
 The final migration replaces several temporary development migrations that
 existed on earlier revisions of this branch.
@@ -46,6 +48,7 @@ SELECT to_regclass('public.vip_list_default') AS vip_list_default;
 SELECT to_regclass('public.vip_list_share') AS vip_list_share;
 SELECT to_regclass('public.vip_list_import') AS vip_list_import;
 SELECT to_regclass('public.vip_server_sync_config') AS vip_server_sync_config;
+SELECT to_regclass('public.vip_managed_player') AS vip_managed_player;
 SELECT to_regclass('public.player_identity_game') AS player_identity_game;
 SELECT to_regclass('public.vip_list_pending_record') AS vip_list_pending_record;
 ```
@@ -83,6 +86,19 @@ converted to no expiration. Real finite expiration dates remain finite.
 
 Before removing `player_vip`, the migration validates that every legacy VIP
 row is represented by a migrated VIP List record.
+
+Revision `8c2d4e6f901a` assigns each migrated list as its server's initial
+default when the previously generated default is still empty and unmodified.
+This lets existing integrations update and revoke the migrated records through
+the legacy VIP API. Customized or populated defaults are preserved. Empty
+generated lists remain available for any explicit references.
+
+The revision also adds `vip_managed_player` and database triggers that retain
+per-server ownership independently of list records. Apply this migration before
+starting the updated services. Synchronization can then revoke deleted, moved,
+or cleaned-up VIPs even in `IGNORE_UNKNOWN` mode. Ownership history is retained
+so failed removals can be retried after a restart; unrelated gameserver VIPs
+remain unknown.
 
 A normal installation can therefore use the standard upgrade:
 
@@ -197,7 +213,7 @@ Only after successful validation is `player_vip` dropped.
 After a successful upgrade, Alembic should report:
 
 ```text
-7a6c5e4d3b21 (head)
+8c2d4e6f901a (head)
 ```
 
 The final VIP schema includes:
@@ -209,6 +225,7 @@ vip_list_default
 vip_list_share
 vip_list_import
 vip_server_sync_config
+vip_managed_player
 player_identity_game
 vip_list_pending_record
 ```
@@ -232,7 +249,7 @@ alembic current
 Expected:
 
 ```text
-7a6c5e4d3b21 (head)
+8c2d4e6f901a (head)
 ```
 
 Check the relevant tables:

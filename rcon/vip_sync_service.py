@@ -4,9 +4,10 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Protocol
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from rcon.models import VipListRecord, enter_session
+from rcon.models import VipListRecord, VipManagedPlayer, enter_session
 from rcon.types import VipIdType, VipListSyncMethod
 from rcon.vip import get_server_vip_sync_mode, get_vip_lists_for_server
 from rcon.vip_sync import VipSyncPlan, VipSyncRecord, build_vip_sync_plan
@@ -54,6 +55,25 @@ def load_database_sync_state(
         for vip_list in vip_lists
         for record in vip_list.records
     ]
+    # Ownership outlives the granting record. In IGNORE_UNKNOWN mode these
+    # inactive entries revoke former list members without touching unmanaged VIPs.
+    current_player_ids = {record.player_id for record in records}
+    for player_id in sess.scalars(
+        select(VipManagedPlayer.player_id).where(
+            VipManagedPlayer.server_number == server_number
+        )
+    ):
+        if player_id not in current_player_ids:
+            records.append(
+                VipSyncRecord(
+                    player_id=player_id,
+                    player_name="",
+                    description=None,
+                    active=False,
+                    created_at=datetime.min.replace(tzinfo=UTC),
+                    expires_at=None,
+                )
+            )
     return records, get_server_vip_sync_mode(sess, server_number)
 
 

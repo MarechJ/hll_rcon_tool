@@ -409,23 +409,25 @@ def cleanup_expired_vip_records(now: datetime | None = None) -> int:
             ):
                 continue
             cutoff = now - timedelta(days=vip_list.expired_retention_days)
-            result = sess.execute(
-                delete(VipListRecord).where(
-                    VipListRecord.vip_list_id == vip_list.id,
-                    VipListRecord.partner_excluded.is_(False),
-                    or_(
-                        (
-                            VipListRecord.expires_at.is_not(None)
-                            & (VipListRecord.expires_at <= cutoff)
-                        ),
-                        (
-                            VipListRecord.partner_deactivated_at.is_not(None)
-                            & (VipListRecord.partner_deactivated_at <= cutoff)
-                            & VipListRecord.partner_excluded.is_(False)
-                        ),
+            stmt = delete(VipListRecord).where(
+                VipListRecord.vip_list_id == vip_list.id,
+                VipListRecord.partner_excluded.is_(False),
+                or_(
+                    (
+                        VipListRecord.expires_at.is_not(None)
+                        & (VipListRecord.expires_at <= cutoff)
                     ),
-                )
+                    (
+                        VipListRecord.partner_deactivated_at.is_not(None)
+                        & (VipListRecord.partner_deactivated_at <= cutoff)
+                    ),
+                ),
             )
+            if vip_list.partner_import is not None:
+                # Keep first-import time and approval while still shared.
+                # Recreating the record would restart its capped duration.
+                stmt = stmt.where(VipListRecord.partner_present.is_(False))
+            result = sess.execute(stmt)
             deleted += result.rowcount or 0
         flag_changes = reconcile_vip_list_flags(sess)
         if deleted:

@@ -80,9 +80,11 @@ change triggers the usual gameserver VIP synchronization.
 When a partner removes a player or the source entry expires, the imported record
 becomes inactive. A partner-removed entry without a local exclusion can be
 deleted manually. If the imported list has a
-retention period, expired or partner-removed records are cleaned up after that
-period. Locally excluded records are retained to ensure the exclusion remains in
-force if a partner later adds the player again.
+retention period, partner-removed records are cleaned up after that period.
+Expired records still present in the partner feed are retained, preserving their
+first-import time and approval so cleanup cannot restart a local duration cap.
+Locally excluded records are retained to ensure the exclusion remains in force
+if a partner later adds the player again.
 
 An optional Discord webhook sends one summary for a changed feed. Fetch failures
 send a generic alert at most once per hour. Webhook URLs and share keys are not

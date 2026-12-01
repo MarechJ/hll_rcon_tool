@@ -1417,6 +1417,15 @@ class VipServerSyncConfig(Base):
     )
 
 
+class VipManagedPlayer(Base):
+    """Durable ownership of a gameserver VIP, surviving list record removal."""
+
+    __tablename__ = "vip_managed_player"
+
+    server_number: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    player_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+
+
 class VipListPendingRecord(Base):
     """VIP record waiting for a target-game player identity."""
 
