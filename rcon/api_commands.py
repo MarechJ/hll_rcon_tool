@@ -697,6 +697,31 @@ class RconAPI(Rcon):
                 )
             ]
 
+    def preview_manage_player_vips(self, request: dict) -> dict:
+        """Review additions or time adjustments for selected players."""
+        from rcon.vip_management import manage_player_vips
+
+        server = server_info_for_rcon(self)
+        return manage_player_vips(
+            request=request, server_number=server.number, game=server.game
+        )
+
+    def manage_player_vips(
+        self, request: dict, preview_token: str, admin_name: str = "CRCON"
+    ) -> dict:
+        """Apply a reviewed player VIP batch atomically."""
+        from rcon.vip_management import manage_player_vips
+
+        server = server_info_for_rcon(self)
+        return manage_player_vips(
+            request=request,
+            server_number=server.number,
+            game=server.game,
+            preview_token=preview_token,
+            apply=True,
+            admin_name=admin_name,
+        )
+
     def get_all_vip_records(self) -> list[VipListRecordType]:
         """Return all VIP list records across all configured lists."""
         with enter_session() as sess:

@@ -20,7 +20,6 @@ import { MessageFormFields } from "@/features/player-action/forms/MessageFormFie
 import { PunishFormFields } from "@/features/player-action/forms/PunishFormFields";
 import { WatchFormFields } from "@/features/player-action/forms/WatchFormFields";
 import { ConfirmationOnly } from "@/features/player-action/forms/ConfirmationOnly";
-import { AddVipFormFields } from "@/features/player-action/forms/AddVipFormFields";
 import { TempBanFormFields } from "@/features/player-action/forms/TempBanFormFields";
 import { PermaBanFormFields } from "@/features/player-action/forms/PermaBanFormFields";
 import { AddFlagFormFields } from "@/features/player-action/forms/AddFlagFormFields";
@@ -46,18 +45,6 @@ const executeAction = (command) => async (payload) => {
   }
   return await execute(command, payload);
 };
-
-const addVipListRecord = (payload) =>
-  execute("add_vip_list_record", {
-    player_id: payload.player_id,
-    vip_list_id: Number(payload.vip_list_id),
-    description: payload.player_name ?? null,
-    notes: payload.notes?.trim() || null,
-    active: true,
-    expires_at: payload.expiration
-      ? new Date(payload.expiration).toISOString()
-      : null,
-  });
 
 // Define each action
 export const messageAction = {
@@ -89,12 +76,12 @@ export const removeWatchAction = {
 };
 
 export const vipAction = {
-  name: "Add VIP",
-  description: "Add a VIP record to the selected list. Synchronization runs separately.",
-  component: AddVipFormFields,
+  name: "Manage VIP",
+  kind: "manage-vip",
+  description: "Add memberships or adjust VIP time for selected players.",
   icon: StarIcon,
-  execute: addVipListRecord,
-  permission: ["can_add_vip_list_records", "can_view_vip_lists"],
+  permission: ["can_view_vip_lists"],
+  permissionAny: ["can_add_vip_list_records", "can_change_vip_list_records"],
 };
 
 export const removeVipAction = {
@@ -345,6 +332,7 @@ export const Actions = {
   SendMessage: messageAction,
   AddWatch: watchAction,
   RemoveWatch: removeWatchAction,
+  ManageVIP: vipAction,
   AddVIP: vipAction,
   RemoveVIP: removeVipAction,
   SwitchPlayer: switchAction,

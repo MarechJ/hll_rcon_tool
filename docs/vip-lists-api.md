@@ -500,6 +500,63 @@ Example Seed VIP-style upsert:
 ```
 
 
+### Managing VIP for single players and mixed selections
+
+Player menus, player-card stars, and bulk player actions open the same **Manage
+VIP** dialog. Its **Add** and **Edit** tabs operate on player IDs, so the selection
+can include players with no memberships, several memberships, or different lists.
+
+| Operation | Behavior |
+| --- | --- |
+| Add | Add a missing membership in the selected owned list. The server's default list is preselected. Use the list's default duration, a custom duration from entry, a future expiration date, or indefinite VIP. Existing memberships in that list are preserved, including inactive and expired records. |
+| Edit → Extend | Add the entered duration to each active finite membership's own expiration, across **all owned lists on all servers**. Expired active records start from now. |
+| Edit → Shorten | Subtract the duration from every active finite membership. Dates reaching now expire immediately. Already expired records stay unchanged. No membership is created. |
+| Create VIP for players without active VIP | During Extend, grant the entered duration in the selected fallback list when the player has no active VIP and no finite membership was extended. An inactive finite fallback record is reactivated; its notes are retained. An indefinite fallback record is never converted to finite VIP. |
+
+Indefinite and partner memberships are never adjusted by Edit. Other inactive
+memberships stay unchanged. Add applies destination flags to new memberships;
+time adjustments preserve existing notes, names, and attribution. Only recorded
+VIP memberships are managed; gameserver-only VIPs can first be imported from
+**Gameserver Status**. Unresolved or ambiguous HLLV identities are skipped with
+an explanation rather than creating a record for an uncertain identity.
+
+The review shows every changed or skipped membership and the before/after dates.
+Applying the batch is atomic. Changes to the reviewed records, identities, or
+list settings require a fresh preview; retrying an applied preview cannot extend
+the same records twice. Synchronization is requested after the database commit.
+
+- `POST /api/preview_manage_player_vips`: `{"request": ManagePlayerVipsRequest}`.
+- `POST /api/manage_player_vips`: the same `request` and the returned `preview_token`.
+
+Both return `rows`, `changed`, `skipped`, and `preview_token`. `changed` counts
+membership changes, not unique players. Requests accept 1–500 player IDs, with
+duplicates resolved once. Example:
+
+```json
+{
+  "request": {
+    "player_ids": ["76561198000000001", "76561198000000002"],
+    "operation": "extend",
+    "duration_seconds": 259200,
+    "vip_list_id": 3,
+    "create_missing": true
+  }
+}
+```
+
+`operation` is `add`, `extend`, or `shorten`. Omit `vip_list_id` to use the
+current server's default for additions or missing-player grants. For Add,
+`expiration_mode` is `default` (the default), `duration`, `date`, or `indefinite`;
+`date` requires timezone-aware `expires_at`, and `duration` requires positive
+`duration_seconds`. Optional `notes` applies only to new records. Extend and
+Shorten require positive `duration_seconds`; `create_missing` defaults to `true`
+and only affects Extend. It must be a JSON boolean.
+
+Preview and apply require `api.can_view_vip_lists`. Add also requires
+`api.can_add_vip_list_records`; time adjustment requires
+`api.can_change_vip_list_records`. Extend with `create_missing: true` additionally
+requires add permission. Authenticated usernames supply new-record attribution.
+
 ### Extending existing VIP time with Seed VIP rewards
 
 In **Settings → Others → Seeder VIP Reward**, enable **Extend existing finite VIP time**

@@ -15,6 +15,7 @@ from django.http import (
     HttpRequest,
     HttpResponse,
     HttpResponseBadRequest,
+    HttpResponseForbidden,
     HttpResponseNotAllowed,
 )
 from django.views.decorators.csrf import csrf_exempt
@@ -260,6 +261,29 @@ def expose_api_endpoint(
         errors_as_json: bool = False
         res: Any = None
         data = _get_data(request)
+
+        if command_name == "manage_player_vips":
+            from rcon.vip_management import ManagePlayerVipsRequest
+
+            # Validate before deciding permissions; never trust truthiness of a
+            # client-provided create_missing value (e.g. the string "false").
+            try:
+                vip_request = ManagePlayerVipsRequest.model_validate(
+                    data.get("request")
+                )
+            except pydantic.ValidationError as exc:
+                return HttpResponseBadRequest(str(exc))
+            required = []
+            if vip_request.operation == "add":
+                required.append("api.can_add_vip_list_records")
+            else:
+                required.append("api.can_change_vip_list_records")
+                if vip_request.operation == "extend" and vip_request.create_missing:
+                    required.append("api.can_add_vip_list_records")
+            if not request.user.has_perms(required):
+                return HttpResponseForbidden(
+                    "Missing permission to add or adjust VIP memberships"
+                )
 
         json_invalid_content_type_error = f"InvalidContentType: {request.method} {request.path} was called with {request.content_type}, expected one of application/json"
         if request.method not in endpoint_allowed_http_methods[func]:
@@ -673,6 +697,8 @@ ENDPOINT_PERMISSIONS: dict[Callable, list[str] | set[str] | str] = {
     rcon_api.get_inactive_vip_records: "api.can_view_vip_lists",
     rcon_api.get_pending_vip_records: "api.can_view_vip_lists",
     rcon_api.get_all_vip_records: "api.can_view_vip_lists",
+    rcon_api.preview_manage_player_vips: "api.can_view_vip_lists",
+    rcon_api.manage_player_vips: "api.can_view_vip_lists",
     rcon_api.preview_vip_list_import: "api.can_change_vip_list_records",
     rcon_api.preview_gameserver_vip_import: [
         "api.can_view_vip_ids",
@@ -992,6 +1018,8 @@ RCON_ENDPOINT_HTTP_METHODS: dict[Callable, list[str]] = {
     rcon_api.get_inactive_vip_records: ["GET"],
     rcon_api.get_pending_vip_records: ["GET"],
     rcon_api.get_all_vip_records: ["GET"],
+    rcon_api.preview_manage_player_vips: ["POST"],
+    rcon_api.manage_player_vips: ["POST"],
     rcon_api.get_vip_list_records: ["GET"],
     rcon_api.preview_vip_list_import: ["POST"],
     rcon_api.preview_gameserver_vip_import: ["POST"],
