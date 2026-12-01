@@ -129,14 +129,17 @@ def run():
                 # deliberately not included in this group.
                 no_reward_steam_ids = online_player_ids - qualified_player_ids
 
-                # get_vip_ids returns the effective VIP state for this server.
-                # Any effective VIP is skipped, regardless of its source,
-                # expiration, or target list.
+                # Extension mode rechecks all applicable memberships at write
+                # time; its baseline must not depend on cached gameserver state.
                 all_vips = get_vips(rcon=rcon_api)
                 existing_vip_ids = qualified_player_ids & set(all_vips)
-                to_add_vip_steam_ids = qualified_player_ids - existing_vip_ids
+                to_add_vip_steam_ids = (
+                    qualified_player_ids
+                    if config.reward.extend_existing_vip
+                    else qualified_player_ids - existing_vip_ids
+                )
 
-                if existing_vip_ids:
+                if existing_vip_ids and not config.reward.extend_existing_vip:
                     logger.info(
                         "Skipping %s qualified players with an existing "
                         "effective VIP: %s",
@@ -167,6 +170,7 @@ def run():
                         current_vips=all_vips,
                         players_lookup=player_name_lookup,
                         expiration_timestamps=expiration_timestamps,
+                        from_time=st,
                     )
                 elif to_add_vip_steam_ids:
                     logger.error(

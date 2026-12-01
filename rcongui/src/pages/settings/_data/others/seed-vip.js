@@ -69,10 +69,14 @@ The server is now live and the regular rules apply."
       "forward": false,
       /* The description when adding VIP to a player who does not have VIP */
       "player_name_format_not_current_vip": "{player_name} - CRCON Seed VIP",
-      /* Deprecated compatibility field. Existing effective VIPs are always skipped and never extended or overwritten. */
+      /* Deprecated compatibility field. Use extend_existing_vip to reward existing finite VIPs. */
       "cumulative": true,
       /* Optional VIP List ID used for Seed VIP rewards. Null uses the current server's default VIP list. */
       "vip_list_id": null,
+      /* When true, add each reward after the latest active finite expiration on this server,
+         including previous Seed VIP rewards. Only the reward list is updated.
+         Active indefinite VIP holders are skipped. False keeps the existing skip-VIPs behavior. */
+      "extend_existing_vip": false,
       /* The VIP time to give to the player, it is the sum of all of the fields */
       "timeframe": {
         "minutes": 0,

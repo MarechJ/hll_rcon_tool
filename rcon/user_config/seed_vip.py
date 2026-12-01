@@ -1,6 +1,6 @@
 from datetime import timedelta
 from logging import getLogger
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 import pydantic
 from pydantic import Field
@@ -54,6 +54,7 @@ class RawRewardType(TypedDict):
     player_name_format_not_current_vip: str
     cumulative: bool
     vip_list_id: int | None
+    extend_existing_vip: NotRequired[bool]
     timeframe: RawRewardTimeFrameType
 
 
@@ -158,7 +159,7 @@ class Reward(pydantic.BaseModel):
         default=True,
         description=(
             "Deprecated compatibility field. Players with an existing "
-            "effective VIP are skipped and are never extended or overwritten."
+            "effective VIP are skipped unless extend_existing_vip is enabled."
         ),
     )
     vip_list_id: int | None = Field(
@@ -167,6 +168,16 @@ class Reward(pydantic.BaseModel):
         description=(
             "Optional Seed VIP target list. Null uses the current server's "
             "default VIP list."
+        ),
+    )
+    extend_existing_vip: bool = Field(
+        default=False,
+        title="Extend existing finite VIP time",
+        description=(
+            "Add each reward after the latest active finite VIP expiration on "
+            "this server, including earlier Seed VIP rewards. Only the reward "
+            "list is updated; other lists stay unchanged. Active indefinite "
+            "VIP holders are skipped. Off keeps the existing skip-VIPs behavior."
         ),
     )
     timeframe: RewardTimeFrame = Field(default_factory=RewardTimeFrame)
@@ -256,6 +267,7 @@ class SeedVIPUserConfig(BaseUserConfig):
             ),
             cumulative=raw_reward.get("cumulative"),
             vip_list_id=raw_reward.get("vip_list_id"),
+            extend_existing_vip=raw_reward.get("extend_existing_vip", False),
             timeframe=validated_reward_time_frame,
         )
 

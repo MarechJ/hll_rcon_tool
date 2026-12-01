@@ -16,6 +16,7 @@ from rcon.seed_vip.models import (
 )
 from rcon.types import GameStateType, GetPlayersType, VipIdType
 from rcon.user_config.seed_vip import SeedVIPUserConfig
+from rcon.user_config.utils import server_info_for_rcon
 from rcon.utils import INDEFINITE_VIP_DATE
 
 logger = getLogger(__name__)
@@ -244,8 +245,9 @@ def reward_players(
     current_vips: dict[str, VipPlayer],
     players_lookup: dict[str, str],
     expiration_timestamps: defaultdict[str, datetime],
+    from_time: datetime | None = None,
 ) -> set[str]:
-    """Grant rewards through the targeted VIP-list API.
+    """Grant rewards to the selected list, optionally extending current finite VIP.
 
     Returns only player IDs whose reward was successfully written, or which
     would be written during a dry-run.
@@ -261,7 +263,8 @@ def reward_players(
         player = current_vips.get(player_id)
         expiration_date = expiration_timestamps[player_id]
 
-        if player is not None:
+        extend_existing = getattr(config.reward, "extend_existing_vip", False)
+        if player is not None and not extend_existing:
             logger.info(
                 "Skipping Seed VIP reward for existing effective VIP: %s",
                 player_id,
@@ -272,6 +275,35 @@ def reward_players(
             players_lookup.get(player_id, "No player name found"),
             format_str=config.reward.player_name_format_not_current_vip,
         )
+
+        if extend_existing:
+            from rcon.seed_vip.reward import extend_seed_vip_reward
+
+            server = server_info_for_rcon(rcon)
+            try:
+                expiration_date = extend_seed_vip_reward(
+                    player_id=player_id,
+                    vip_list_id=vip_list_id,
+                    server_number=server.number,
+                    game=server.game,
+                    duration=config.reward.timeframe.as_timedelta,
+                    description=vip_name,
+                    from_time=from_time,
+                    dry_run=config.dry_run,
+                    native_indefinite_vip=player is not None
+                    and (player.expiration_date is None or has_indefinite_vip(player)),
+                )
+            except Exception:
+                logger.exception("Failed to extend Seed VIP for player %s", player_id)
+                continue
+            if expiration_date is not None:
+                expiration_timestamps[player_id] = expiration_date
+                rewarded_player_ids.add(player_id)
+            else:
+                logger.info(
+                    "Skipping Seed VIP reward for indefinite VIP: %s", player_id
+                )
+            continue
 
         logger.info(
             "%s Seed VIP reward for player_id=%s vip_list_id=%s expiration=%s",

@@ -2,10 +2,12 @@ import {
   Alert,
   FormControl,
   FormHelperText,
+  FormControlLabel,
   InputLabel,
   MenuItem,
   Select,
   Stack,
+  Switch,
 } from "@mui/material";
 import {
   and,
@@ -45,8 +47,7 @@ const SeedVipListRenderer = ({
 
   const vipListPath = `${path}.vip_list_id`;
   const selectedValue = data?.vip_list_id;
-  const selectedId =
-    selectedValue == null ? null : Number(selectedValue);
+  const selectedId = selectedValue == null ? null : Number(selectedValue);
   const editableLists = vipLists.filter((vipList) => !vipList.is_imported);
   const selectedList =
     selectedId === null
@@ -107,6 +108,25 @@ const SeedVipListRenderer = ({
         {errors && <FormHelperText error>{errors}</FormHelperText>}
       </FormControl>
 
+      {schema?.properties?.extend_existing_vip && (
+        <FormControl disabled={!enabled}>
+          <FormControlLabel
+            label="Extend existing finite VIP time"
+            control={
+              <Switch
+                checked={Boolean(data?.extend_existing_vip)}
+                onChange={(_, checked) =>
+                  handleChange(`${path}.extend_existing_vip`, checked)
+                }
+              />
+            }
+          />
+          <FormHelperText>
+            {schema.properties.extend_existing_vip.description}
+          </FormHelperText>
+        </FormControl>
+      )}
+
       {invalidSelection && (
         <Alert severity="warning">
           VIP list ID {selectedId} no longer exists or does not apply to this
@@ -123,8 +143,8 @@ const SeedVipListRenderer = ({
 
       {!loading && !failed && editableLists.length === 0 && (
         <Alert severity="warning">
-          No VIP list applies to this server. Seed VIP rewards cannot be
-          granted until a default VIP list is configured.
+          No VIP list applies to this server. Seed VIP rewards cannot be granted
+          until a default VIP list is configured.
         </Alert>
       )}
     </Stack>

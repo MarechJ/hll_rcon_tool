@@ -500,6 +500,30 @@ Example Seed VIP-style upsert:
 ```
 
 
+### Extending existing VIP time with Seed VIP rewards
+
+In **Settings → Others → Seeder VIP Reward**, enable **Extend existing finite VIP time**
+or set `reward.extend_existing_vip` to `true` in the configuration JSON.
+It defaults to `false`, which keeps the existing behavior of skipping players
+who already have effective VIP access.
+
+When enabled, each reward starts after the latest active, unexpired finite
+expiration across lists applicable to the current server, including earlier
+Seed VIP rewards. If none exists, it starts at the reward time. Only the selected
+reward list's record is created or reactivated and updated; other memberships
+keep their dates and metadata. The configured reward timeframe determines the
+added duration, independently of the list's default duration. The deprecated
+`reward.cumulative` field does not control this option.
+
+For example, a Patreon membership expiring June 30 plus a three-day reward creates
+a Seed VIP membership expiring July 3. A subsequent three-day reward extends that
+Seed VIP membership to July 6. The Patreon membership still expires June 30.
+
+Players with an active indefinite membership applicable to the server are skipped
+entirely. Inactive, expired, and other-server memberships do not contribute to the
+calculation. Unknown native gameserver VIPs without a recorded expiration are
+also skipped. Dry runs calculate the proposed expiration without writing records.
+
 ### HLL and HLL Vietnam player identities
 
 VIP Lists resolve player identities according to the game configured for the
