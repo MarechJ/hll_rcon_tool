@@ -180,3 +180,21 @@ def test_vip_list_sync_reports_missing_database_schema(monkeypatch):
     assert result.exit_code != 0
     assert "VIP List tables are unavailable" in result.output
     assert "UnboundLocalError" not in result.output
+
+
+def test_vip_list_sync_reports_mismatched_server(monkeypatch):
+    from rcon.commands import HLLCommandFailedError
+
+    def reject_mismatched_server(**kwargs):
+        raise HLLCommandFailedError(
+            "VIP synchronization server 2 does not match the RCON connection for server 1"
+        )
+
+    monkeypatch.setattr(
+        cli_module, "synchronize_gameserver_vips", reject_mismatched_server
+    )
+    result = CliRunner().invoke(
+        cli_module.cli, ["vip-list-sync", "--apply", "--server-number", "2"]
+    )
+    assert result.exit_code == 1
+    assert "does not match" in result.output

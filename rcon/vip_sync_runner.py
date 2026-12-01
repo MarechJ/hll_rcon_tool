@@ -4,6 +4,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
+from rcon.commands import HLLCommandFailedError
+from rcon.rcon import Rcon
+from rcon.user_config.utils import server_info_for_rcon
 from rcon.vip_sync import VipSyncPlan
 from rcon.vip_sync_executor import (
     VipRconWriter,
@@ -39,6 +42,16 @@ def synchronize_gameserver_vips(
         from rcon.api_commands import get_rcon_api
 
         rcon = get_rcon_api()
+
+    # A server-number override selects database policy, not an RCON connection.
+    # Applying another server's policy here could revoke this server's VIPs.
+    if isinstance(rcon, Rcon):
+        connected_server = server_info_for_rcon(rcon).number
+        if connected_server is None or int(server_number) != connected_server:
+            raise HLLCommandFailedError(
+                f"VIP synchronization server {server_number} does not match "
+                f"the RCON connection for server {connected_server}"
+            )
 
     if not dry_run:
         from rcon.vip_sync_status import (

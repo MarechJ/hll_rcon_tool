@@ -19,6 +19,7 @@ from rcon import auto_settings, broadcast, routines
 from rcon.automods import automod
 from rcon.blacklist import BlacklistCommandHandler
 from rcon.cache_utils import RedisCached, get_redis_pool, invalidates
+from rcon.commands import HLLCommandFailedError
 from rcon.discord_chat import get_handler
 from rcon.logs.loop import LogLoop, load_generic_hooks
 from rcon.logs.recorder import LogRecorder
@@ -150,7 +151,7 @@ def run_vip_list_sync(
             server_number=server_number,
             dry_run=not apply_changes,
         )
-    except VipSyncDatabaseUnavailableError as exc:
+    except (VipSyncDatabaseUnavailableError, HLLCommandFailedError) as exc:
         raise click.ClickException(str(exc)) from exc
 
     summary = {

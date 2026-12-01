@@ -577,6 +577,11 @@ for auditing or later reactivation.
 Always inspect `get_vip_sync_plan` before triggering a manual synchronization from
 an external tool. A synchronization can add and remove gameserver VIPs according
 to all lists applicable to the selected server.
+For `get_vip_sync_plan`, `synchronize_vip_lists`, and
+`remove_unknown_vip_from_gameserver`, an explicit `server_number` must match the
+server connected to that backend. It does not select a different RCON connection;
+use the other server's backend URL to operate on that server. The CLI
+`vip-list-sync --server-number` has the same restriction.
 The unknown VIP policy is configured per gameserver. Existing list-level `sync`
 fields are retained for API compatibility but no longer control synchronization.
 The database migration copies the previous effective policy to each server:
