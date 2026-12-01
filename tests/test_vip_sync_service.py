@@ -1,9 +1,9 @@
-from contextlib import contextmanager
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy.exc import ProgrammingError
+from sqlalchemy.exc import InvalidRequestError, ProgrammingError
 
 import rcon.vip_sync_service as service_module
 from rcon.vip_sync_service import (
@@ -90,38 +90,65 @@ def test_reads_empty_hllv_comment():
     assert read_gameserver_vips(rcon) == {"00025182eb1149fabc454d25847b690e": ""}
 
 
-def test_database_plan_reports_unavailable_schema(monkeypatch):
-    @contextmanager
-    def suppress_programming_error():
-        try:
-            yield SimpleNamespace()
-        except ProgrammingError:
-            pass
+@pytest.fixture
+def isolated_sync_session(monkeypatch):
+    monkeypatch.setattr(
+        service_module,
+        "get_session_maker",
+        lambda: SimpleNamespace(begin=lambda: nullcontext(SimpleNamespace())),
+    )
+
+
+@pytest.mark.parametrize("sqlstate", ["42P01", "42703"])
+def test_database_plan_reports_unavailable_schema(
+    monkeypatch, isolated_sync_session, sqlstate
+):
+    error = ProgrammingError(
+        "SELECT * FROM vip_list", {}, SimpleNamespace(sqlstate=sqlstate)
+    )
 
     def fail_to_load(*args, **kwargs):
-        raise ProgrammingError(
-            "SELECT * FROM vip_list",
-            {},
-            RuntimeError("relation vip_list does not exist"),
-        )
+        raise error
 
-    monkeypatch.setattr(
-        service_module,
-        "enter_session",
-        suppress_programming_error,
-    )
-    monkeypatch.setattr(
-        service_module,
-        "load_database_sync_state",
-        fail_to_load,
-    )
-
+    monkeypatch.setattr(service_module, "load_database_sync_state", fail_to_load)
     with pytest.raises(
-        VipSyncDatabaseUnavailableError,
-        match="apply database migrations first",
-    ):
-        service_module.build_database_vip_sync_plan(
-            gameserver_vips={},
-            server_number=1,
-            timestamp=NOW,
-        )
+        VipSyncDatabaseUnavailableError, match="apply database migrations first"
+    ) as caught:
+        service_module.build_database_vip_sync_plan({}, server_number=1, timestamp=NOW)
+    assert caught.value.__cause__ is error
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        ProgrammingError("SELECT 1", {}, SimpleNamespace(sqlstate="42883")),
+        InvalidRequestError("Invalid session operation"),
+    ],
+)
+def test_database_plan_preserves_non_schema_errors(
+    monkeypatch, isolated_sync_session, error
+):
+    def fail_to_load(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(service_module, "load_database_sync_state", fail_to_load)
+    with pytest.raises(type(error)) as caught:
+        service_module.build_database_vip_sync_plan({}, server_number=1, timestamp=NOW)
+    assert caught.value is error
+
+
+def test_database_plan_normalizes_environment_server_number(
+    monkeypatch, isolated_sync_session
+):
+    from rcon.types import VipListSyncMethod
+
+    def load(sess, server_number):
+        assert type(server_number) is int
+        assert server_number == 2
+        return [], VipListSyncMethod.IGNORE_UNKNOWN
+
+    monkeypatch.setattr(service_module, "load_database_sync_state", load)
+    assert (
+        service_module.build_database_vip_sync_plan({}, server_number="2").to_remove
+        == frozenset()
+    )

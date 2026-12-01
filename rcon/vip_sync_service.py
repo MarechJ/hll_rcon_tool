@@ -5,11 +5,16 @@ from datetime import UTC, datetime
 from typing import Protocol
 
 from sqlalchemy import select
+from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.orm import Session
 
-from rcon.models import VipListRecord, VipManagedPlayer, enter_session
+from rcon.models import VipListRecord, VipManagedPlayer, get_session_maker
 from rcon.types import VipIdType, VipListSyncMethod
-from rcon.vip import get_server_vip_sync_mode, get_vip_lists_for_server
+from rcon.vip import (
+    _normalize_server_number,
+    get_server_vip_sync_mode,
+    get_vip_lists_for_server,
+)
 from rcon.vip_sync import VipSyncPlan, VipSyncRecord, build_vip_sync_plan
 
 
@@ -42,9 +47,10 @@ def database_record_to_sync_record(record: VipListRecord) -> VipSyncRecord:
 
 def load_database_sync_state(
     sess: Session,
-    server_number: int,
+    server_number: int | str,
 ) -> tuple[list[VipSyncRecord], VipListSyncMethod]:
     """Load all VIP records and sync modes applicable to one server."""
+    server_number = _normalize_server_number(server_number)
     vip_lists = get_vip_lists_for_server(
         sess,
         server_number=server_number,
@@ -86,24 +92,29 @@ def read_gameserver_vips(
 
 def build_database_vip_sync_plan(
     gameserver_vips: Mapping[str, str],
-    server_number: int,
+    server_number: int | str,
     timestamp: datetime | None = None,
 ) -> VipSyncPlan:
     """Build a synchronization plan from database state without RCON writes."""
+    server_number = _normalize_server_number(server_number)
     timestamp = timestamp or datetime.now(tz=UTC)
-    records: list[VipSyncRecord] | None = None
-    sync_mode: VipListSyncMethod | None = None
-
-    with enter_session() as sess:
-        records, sync_mode = load_database_sync_state(
-            sess,
-            server_number=server_number,
+    try:
+        # enter_session suppresses programming errors for legacy callers. Here
+        # errors must propagate so SQL bugs are not reported as missing tables.
+        with get_session_maker().begin() as sess:
+            records, sync_mode = load_database_sync_state(
+                sess,
+                server_number=server_number,
+            )
+    except ProgrammingError as exc:
+        sqlstate = getattr(exc.orig, "sqlstate", None) or getattr(
+            exc.orig, "pgcode", None
         )
-
-    if records is None or sync_mode is None:
-        raise VipSyncDatabaseUnavailableError(
-            "VIP List tables are unavailable; apply database migrations first."
-        )
+        if sqlstate in {"42P01", "42703"}:  # undefined table or column
+            raise VipSyncDatabaseUnavailableError(
+                "VIP List tables or columns are unavailable; apply database migrations first."
+            ) from exc
+        raise
 
     return build_vip_sync_plan(
         gameserver_vips=gameserver_vips,

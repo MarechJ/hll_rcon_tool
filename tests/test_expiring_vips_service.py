@@ -102,7 +102,7 @@ def test_expired_service_preserves_vip_granted_by_another_list(
     monkeypatch.setattr(
         service_module,
         "get_server_number",
-        lambda: 32,
+        lambda: "32",
     )
     monkeypatch.setattr(
         service_module,

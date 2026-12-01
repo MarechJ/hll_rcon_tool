@@ -61,7 +61,10 @@ def managed_vip(request, monkeypatch):
     "operation",
     ["delete", "bulk_delete", "list_delete", "move", "bulk_move", "scope", "cleanup"],
 )
-def test_lost_membership_revokes_only_managed_vip(managed_vip, operation):
+@pytest.mark.parametrize("server_number", [31, "31"])
+def test_lost_membership_revokes_only_managed_vip(
+    managed_vip, operation, server_number
+):
     _game, player_id, lists, record = managed_vip
     if operation == "delete":
         delete_vip_list_record(record["id"])
@@ -85,7 +88,7 @@ def test_lost_membership_revokes_only_managed_vip(managed_vip, operation):
         assert cleanup_expired_vip_records() >= 1
 
     plan = build_database_vip_sync_plan(
-        {player_id: "Player", "unmanaged": "Manual VIP"}, 31
+        {player_id: "Player", "unmanaged": "Manual VIP"}, server_number
     )
     assert player_id in plan.to_remove
     assert "unmanaged" in plan.unknown

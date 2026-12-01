@@ -320,3 +320,30 @@ def test_runner_accepts_bound_rcon_server(monkeypatch):
         "rcon.vip_sync_runner.build_database_vip_sync_plan", lambda **_: make_plan()
     )
     assert synchronize_gameserver_vips(server_number=2, rcon=rcon).execution.dry_run
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        ConnectionRefusedError("Connection refused"),
+        HLLCommandFailedError("Invalid RCON password"),
+    ],
+)
+def test_rcon_connection_failure_never_becomes_database_error(monkeypatch, error):
+    from unittest.mock import Mock
+
+    rcon = FakeRcon()
+    rcon.get_vip_ids = Mock(side_effect=error)
+    database_plan = Mock(side_effect=AssertionError("must not load database state"))
+    failed = Mock()
+    monkeypatch.setattr(
+        "rcon.vip_sync_runner.build_database_vip_sync_plan", database_plan
+    )
+    monkeypatch.setattr("rcon.vip_sync_status.record_vip_sync_started", Mock())
+    monkeypatch.setattr("rcon.vip_sync_status.record_vip_sync_failed", failed)
+    with pytest.raises(type(error)) as caught:
+        synchronize_gameserver_vips(2, rcon=rcon, dry_run=False)
+    assert caught.value is error
+    database_plan.assert_not_called()
+    assert failed.call_args.kwargs["error"] is error
+    assert rcon.calls == []
