@@ -41,8 +41,10 @@ Extend VIP / Shorten VIP**. Expired active records start from now when extended;
 shortening past the remaining time expires the record immediately. Review shows
 every change and skip.
 
-A list’s default duration applies to new entries. Changing that setting does not
-change existing dates. **Move to another list** creates a new active destination
+A list’s default duration applies to new entries. **No default duration** leaves
+expiration to each record; **Never expires** explicitly defaults to indefinite
+VIP. Both produce an indefinite record if no expiration is supplied. Changing
+that setting does not change existing dates. **Move to another list** creates a new active destination
 record using that list’s duration, replacing the source record and its expiration.
 
 ## Reading Gameserver Status

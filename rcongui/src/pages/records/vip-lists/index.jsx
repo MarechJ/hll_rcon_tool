@@ -61,6 +61,7 @@ import { ImportPartnerListButton, VipListPartnership } from "@/components/VipLis
 import { cmd } from "@/utils/fetchUtils";
 import VipManagementTabs from "@/components/VipManagementTabs";
 import VipHelpHint from "@/components/VipHelpHint";
+import { describeVipListDuration } from "@/components/VipList/vipListDuration";
 import { vipQueryKeys } from "@/queries/vip-query";
 import { PlayerDrawerLink } from "@/components/shared/PlayerDrawerLink";
 import {
@@ -1430,15 +1431,11 @@ export default function VipListsPage() {
                       <Chip icon={<ShareIcon />} label="Shared" color="info" variant="outlined" />
                     )}
                     <Chip
-                      label={selectedList.default_expiration_seconds === null
-                        ? "New VIPs: indefinite"
-                        : selectedList.default_expiration_seconds === 0
-                        ? "New VIPs: indefinite"
-                        : `New VIPs: ${formatDuration(selectedList.default_expiration_seconds)}`}
+                      label={describeVipListDuration(selectedList).label}
                       variant="outlined"
                     />
                     <VipHelpHint label="About this list">
-                      {`List #${selectedList.id}. ${selectedList.default_expiration_seconds == null || selectedList.default_expiration_seconds === 0 ? "New memberships have no expiry." : `New memberships start with ${formatDuration(selectedList.default_expiration_seconds)} from entry.`} Changing the default duration does not change existing records. ${selectedList.expired_retention_days === null ? "Expired records are retained." : selectedList.expired_retention_days === 0 ? "Expired records are deleted automatically." : `Expired records are deleted after ${selectedList.expired_retention_days} days.`} Flags: ${(selectedList.flags ?? []).join(" ") || "none"}.`}
+                      {`List #${selectedList.id}. ${describeVipListDuration(selectedList).description} ${selectedList.expired_retention_days === null ? "Expired records are retained." : selectedList.expired_retention_days === 0 ? "Expired records are deleted automatically." : `Expired records are deleted after ${selectedList.expired_retention_days} days.`} Flags: ${(selectedList.flags ?? []).join(" ") || "none"}.`}
                     </VipHelpHint>
                     </Stack>
                   </Box>

@@ -39,7 +39,12 @@ the default does not move existing memberships.
 
 The list’s **new VIP duration** sets the initial expiration when a record is
 created. A seven-day duration starts at entry time. Indefinite means no scheduled
-expiration. Changing a list’s default duration does not change existing records.
+expiration. **No default duration** leaves the expiration to each record;
+**Never expires** explicitly selects indefinite VIP as the default. Both leave a
+new record indefinite if no expiration is supplied, but only Never expires can
+be applied to existing records with the list’s bulk duration action. An explicit
+record expiration overrides either setting. Changing a list’s default duration
+does not change existing records.
 
 List settings also include optional **flags** (CRCON player badges) and how long
 to retain expired records. These settings do not create extra gameserver slots.

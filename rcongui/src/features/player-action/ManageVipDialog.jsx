@@ -34,6 +34,7 @@ import {
 import { vipQueryKeys } from "@/queries/vip-query";
 import { execute } from "@/utils/fetchUtils";
 import PlayerSearchField from "@/components/form/custom/PlayerSearchField";
+import { describeVipListDuration } from "@/components/VipList/vipListDuration";
 
 const units = { days: 86400, hours: 3600, minutes: 60 };
 const playerName = (player) =>
@@ -335,11 +336,7 @@ export default function ManageVipDialog({
                   {expirationMode === "default" && (
                     <Alert severity="info">
                       {selectedList
-                        ? selectedList.default_expiration_seconds == null
-                          ? "This list grants indefinite VIP."
-                          : `This list grants ${
-                              selectedList.default_expiration_seconds / 86400
-                            } day(s) from entry.`
+                        ? describeVipListDuration(selectedList).description
                         : "Select a list to see its default duration."}
                     </Alert>
                   )}
