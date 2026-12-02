@@ -315,6 +315,7 @@ class VipIdType(TypedDict):
     player_id: str
     name: str
     vip_expiration: datetime.datetime | None
+    vip_managed: NotRequired[bool]
 
 
 class GameServerBanType(TypedDict):

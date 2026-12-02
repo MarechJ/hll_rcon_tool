@@ -18,6 +18,7 @@ RUN --mount=type=bind,source=rcongui/package.json,target=package.json,ro \
     npm ci
 
 COPY rcongui/ .
+COPY docs/vip-guide.md /docs/vip-guide.md
 
 RUN --mount=type=cache,target=/root/.npm \
     npx update-browserslist-db@latest

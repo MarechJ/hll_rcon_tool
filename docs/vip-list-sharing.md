@@ -1,5 +1,7 @@
 # VIP list partnerships
 
+New to VIP? Start with the [practical VIP guide](vip-guide.md).
+
 This feature builds on the VIP Lists rework in PR #1431. A locally owned list can
 have any number of independent, revocable, read-only shares. Each partner imports
 one share into a separate, read-only local list. A player can also appear in any
@@ -8,7 +10,7 @@ access while at least one applicable active list still grants it.
 
 ## Share a list
 
-In **VIP Lists**, select a locally owned list, open **Edit list**, enter a partner
+In **VIP Lists**, select a locally owned list, open **⋮ → Manage sharing**, enter a partner
 name under **Share this list**, and create a key. A share icon marks lists with
 active credentials. Copy the key immediately. It is stored as a SHA-256
 digest and cannot be recovered later. Give the partner the key and the feed URL
@@ -37,9 +39,9 @@ and set it to the same strong value on both backend and supervisor containers.
 Imports require a configured value of at least 16 characters. Rotating it requires reconnecting
 partner imports. The feed URL must resolve to public addresses, use HTTPS on
 port 443, and end in `/api/get_shared_vip_list`.
-The **Settings** action in the imported list's header can later change its local
+The **Settings** action in the imported list's **⋮ options menu** can later change its local
 name, approval mode, retention period, or webhook without losing imported records
-or local exclusions. **Synchronize now** is also in that header.
+or local exclusions. **Synchronize now** is in the same menu.
 It can also replace an imported partner key after validating the new key against
 the feed; leaving the field blank keeps the existing key.
 Local flags and a maximum VIP duration can also be configured there using the

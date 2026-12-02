@@ -1,5 +1,7 @@
 # VIP Lists API
 
+For setup, terminology, and examples, read the [practical VIP guide](vip-guide.md).
+
 This document describes the VIP API changes introduced by the VIP Lists rework in
 [#1431](https://github.com/MarechJ/hll_rcon_tool/pull/1431). It is intended for
 administrators and developers who manage VIPs through external tools or scripts.
@@ -21,9 +23,14 @@ database table. After migration, their storage is provided by VIP Lists.
 | `POST /api/add_vip` | Retained | Writes to the current server's default list and synchronizes the gameserver. Prefer `POST /api/add_vip_list_record` or `POST /api/upsert_vip_list_record`. |
 | `POST /api/remove_vip` | Retained | Deactivates the matching record in the default list and synchronizes. Records in other applicable lists are not modified. Prefer `POST /api/edit_vip_list_record` or `POST /api/delete_vip_list_record`. |
 | `POST /api/remove_all_vips` | Retained | Deactivates records in the default list only, then synchronizes. Other lists are not modified. Prefer the bulk record endpoints when list-specific control is required. |
-| `GET /api/get_vip_ids` | Retained | Returns gameserver VIPs and augments managed entries with effective list expiration and name data. Unknown gameserver entries remain visible. Prefer the list and record query endpoints for database state. |
+| `GET /api/get_vip_ids` | Retained | Returns gameserver VIPs with effective CRCON expiration, name, and `vip_managed` membership status. Prefer list and record queries for database state. |
 | `GET /api/get_vips_count` | Retained | Unchanged. |
 | `GET /api/get_vip_slots_num` | Retained | Unchanged. |
+
+For `get_vip_ids`, `vip_managed: true` identifies an active applicable CRCON
+membership. For a server-only entry (`false`), `vip_expiration: null` means no
+recorded CRCON expiration; it does not establish an indefinite managed grant.
+The server roster itself does not provide expiration dates.
 
 The year-3000 value historically used by `add_vip` as an indefinite-expiration
 sentinel is converted to `null`. Other valid future dates, including dates after
@@ -904,9 +911,8 @@ connected server and never accept client-supplied source VIP records.
 
 ## Moving VIP memberships between lists
 
-The record's **Move to another list** action and the **Move selected** button
-open a destination selector and review step. **Bulk actions → Move to another
-list** uses the same operation. Only owned lists are eligible; pending identities
+The record’s **Move to another list** action and **Bulk actions → Move to another
+list** open a destination selector and review step. Only owned lists are eligible; pending identities
 and partner-managed records remain read-only.
 
 A move deletes each selected source record and creates a new active destination

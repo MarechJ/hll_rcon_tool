@@ -657,6 +657,7 @@ class Rcon(ServerCtl):
                 PLAYER_ID: item[PLAYER_ID],
                 NAME: item["name"] or vip_names.get(item[PLAYER_ID], ""),
                 "vip_expiration": vip_expirations.get(item[PLAYER_ID]),
+                "vip_managed": item[PLAYER_ID] in effective_records,
             }
             for item in gameserver_vips
         ]

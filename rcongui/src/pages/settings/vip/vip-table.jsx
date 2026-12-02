@@ -62,7 +62,7 @@ const VipTable = memo(
       onPaginationChange: setPagination,
       onGlobalFilterChange: setGlobalFilter,
       onColumnVisibilityChange: setColumnVisibility,
-      onFiltersChange: setColumnFilters,
+      onColumnFiltersChange: setColumnFilters,
       globalFilterFn: "includesString",
       state: {
         pagination,
@@ -73,7 +73,6 @@ const VipTable = memo(
       },
     });
 
-    const rowsCount = table.getRowCount();
     const selectedRows = table.getSelectedRowModel().rows.length;
 
     return (
@@ -111,7 +110,7 @@ const VipTable = memo(
             />
           </Stack>
         )}
-        {readOnly && canImport && (
+        {readOnly && canImport && selectedRows > 0 && (
           <Stack direction="row" alignItems="center" gap={2} sx={{ p: 1 }}>
             <Button
               variant="contained"
@@ -121,9 +120,7 @@ const VipTable = memo(
             >
               Import selected VIPs
             </Button>
-            <Typography variant="body2">
-              {selectedRows} / {rowsCount} selected
-            </Typography>
+            <Typography variant="body2">{selectedRows} selected</Typography>
           </Stack>
         )}
         <TableToolbar>
@@ -156,8 +153,12 @@ const VipTable = memo(
             sx={{ width: "100%", p: 1 }}
           >
             {!readOnly && (
-              <Typography variant="body2">
-                {selectedRows} / {rowsCount} selected
+              <Typography variant="body2">{selectedRows} selected</Typography>
+            )}
+            {readOnly && (
+              <Typography variant="body2" color="text.secondary">
+                {table.getFilteredRowModel().rows.length} of {data?.length ?? 0}{" "}
+                VIPs shown
               </Typography>
             )}
             <Box sx={{ flexGrow: 1 }} />
@@ -173,19 +174,20 @@ const VipTable = memo(
 export const StatusFilter = ({ value, onChange }) => {
   return (
     <FormControl sx={{ minWidth: 120 }} size="small">
-      <InputLabel id="status-filter-label">Status</InputLabel>
+      <InputLabel id="status-filter-label">Membership</InputLabel>
       <Select
         labelId="status-filter-label"
         id="status-filter"
         value={value || ""}
-        label="Status"
+        label="Membership"
         onChange={(event) => onChange(event.target.value)}
       >
         <MenuItem value="">
-          <em>All</em>
+          <em>All VIPs</em>
         </MenuItem>
-        <MenuItem value="active">Active</MenuItem>
-        <MenuItem value="expired">Expired</MenuItem>
+        <MenuItem value="Managed">Managed</MenuItem>
+        <MenuItem value="Server only">Server only</MenuItem>
+        <MenuItem value="Not checked">Not checked</MenuItem>
       </Select>
     </FormControl>
   );

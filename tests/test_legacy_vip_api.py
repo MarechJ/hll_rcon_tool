@@ -62,16 +62,19 @@ def test_legacy_get_vip_ids_uses_effective_list_expirations(monkeypatch):
             "player_id": "player-1",
             "name": "Alpha from database",
             "vip_expiration": expiration,
+            "vip_managed": True,
         },
         {
             "player_id": "player-2",
             "name": "Bravo from description",
             "vip_expiration": None,
+            "vip_managed": True,
         },
         {
             "player_id": "unknown",
             "name": "Charlie",
             "vip_expiration": None,
+            "vip_managed": False,
         },
     ]
     Rcon.get_vip_ids.cache_clear()

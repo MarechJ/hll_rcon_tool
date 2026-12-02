@@ -1,5 +1,7 @@
 # VIP Lists migration guide
 
+For everyday use after upgrading, see the [practical VIP guide](vip-guide.md).
+
 This document describes the database migration path for the VIP Lists rework,
 including installations that previously deployed an intermediate development
 version of this branch.

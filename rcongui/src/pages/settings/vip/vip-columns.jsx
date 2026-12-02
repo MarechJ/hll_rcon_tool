@@ -3,73 +3,72 @@ import dayjs from "dayjs";
 import { usePlayerSidebar } from "@/hooks/usePlayerSidebar";
 import { SortableHeader } from "@/components/table/styles";
 import CopyableText from "@/components/shared/CopyableText";
+import VipHelpHint from "@/components/VipHelpHint";
 
-const INDEFINITE = "3000-01-01T00:00:00+00:00";
-
-const isIndefinite = (expiration) =>
-  expiration === null || expiration === INDEFINITE;
-const isActive = (expiration) =>
-  expiration === null || dayjs(expiration).isAfter(dayjs());
-
+const isManaged = (row) =>
+  row.vip_managed === true ||
+  (row.vip_managed == null && Boolean(row.vip_expiration));
+const membership = (row) =>
+  isManaged(row)
+    ? "Managed"
+    : row.vip_managed === false
+    ? "Server only"
+    : "Not checked";
 const vipColumns = [
   {
     id: "select",
     header: ({ table }) => (
       <Checkbox
         checked={table.getIsAllRowsSelected()}
-        indeterminate={table.getIsSomePageRowsSelected()}
+        indeterminate={table.getIsSomeRowsSelected()}
         onChange={table.getToggleAllRowsSelectedHandler()}
         size="small"
-        sx={{
-          p: 0,
-        }}
+        inputProps={{ "aria-label": "Select all gameserver VIPs" }}
       />
     ),
     cell: ({ row }) => (
-      <div>
-        <Checkbox
-          checked={row.getIsSelected()}
-          disabled={!row.getCanSelect()}
-          indeterminate={row.getIsSomeSelected()}
-          onChange={row.getToggleSelectedHandler()}
-          size="small"
-          sx={{
-            p: 0,
-          }}
-        />
-      </div>
+      <Checkbox
+        checked={row.getIsSelected()}
+        onChange={row.getToggleSelectedHandler()}
+        size="small"
+        inputProps={{
+          "aria-label": `Select gameserver VIP ${row.original.player_id}`,
+        }}
+      />
     ),
-    meta: {
-      variant: "icon",
-    },
+    meta: { variant: "icon" },
   },
   {
     id: "name",
     accessorKey: "name",
-    header: SortableHeader("Name"),
+    header: SortableHeader("Player"),
     filterFn: "includesString",
     cell: ({ row }) => {
       const { openWithId } = usePlayerSidebar();
-      const handleOpenProfile = (playerId) => {
-        openWithId(playerId);
-      };
+      const { name, player_id } = row.original;
       return (
         <Stack>
           <Typography
+            component="button"
             variant="body2"
-            role="button"
+            onClick={() => openWithId(player_id)}
             sx={{
+              background: "none",
+              border: 0,
+              color: "inherit",
+              font: "inherit",
+              p: 0,
+              textAlign: "left",
               cursor: "pointer",
               "&:hover": { textDecoration: "underline" },
             }}
-            onClick={() => handleOpenProfile(row.original.player_id)}
           >
-            {row.original.name || row.original.player_id}
+            {name && name !== player_id ? name : "Unnamed player"}
           </Typography>
           <CopyableText
-            text={row.original.player_id}
+            text={player_id}
             size="0.65em"
-            sx={{ fontSize: "0.65em", color: "text.secondary" }}
+            sx={{ color: "text.secondary", overflowWrap: "anywhere" }}
           />
         </Stack>
       );
@@ -77,34 +76,26 @@ const vipColumns = [
   },
   {
     id: "status",
-    accessorFn: (row) => {
-      if (isActive(row.vip_expiration)) {
-        return "Active";
-      } else {
-        return "Expired";
-      }
-    },
-    header: SortableHeader("Status"),
-    cell: ({ getValue }) => {
-      const status = getValue();
-      return (
-        <Chip
-          label={status}
-          color={status === "Active" ? "success" : "error"}
-        />
-      );
-    },
-  },
-  {
-    id: "expires_in_from_now",
-    accessorKey: "vip_expiration",
-    header: "Expires In/From Now",
-    cell: ({ row }) => {
-      if (isIndefinite(row.original.vip_expiration)) {
-        return "Never";
-      }
-      return dayjs(row.original.vip_expiration).fromNow();
-    },
+    accessorFn: membership,
+    header: (
+      <Stack direction="row" alignItems="center" gap={0.5}>
+        CRCON membership
+        <VipHelpHint label="About CRCON membership">
+          Managed means an active CRCON list record applies to this server.
+          Server only means no active applicable record; import the VIP to
+          manage it, or check for expired records awaiting removal. Every row is
+          still reported as VIP by the gameserver.
+        </VipHelpHint>
+      </Stack>
+    ),
+    cell: ({ getValue }) => (
+      <Chip
+        label={getValue()}
+        color={getValue() === "Managed" ? "success" : "default"}
+        size="small"
+        variant="outlined"
+      />
+    ),
   },
   {
     id: "player_id",
@@ -114,20 +105,40 @@ const vipColumns = [
   },
   {
     id: "expiration",
-    accessorFn: (row) => {
-      if (isIndefinite(row.vip_expiration)) {
-        return Number.MAX_SAFE_INTEGER;
-      }
-      return new Date(row.vip_expiration).getTime();
-    },
-    header: SortableHeader("Expiration"),
+    accessorFn: (row) =>
+      row.vip_expiration
+        ? new Date(row.vip_expiration).getTime()
+        : Number.MAX_SAFE_INTEGER,
+    header: (
+      <Stack direction="row" alignItems="center" gap={0.5}>
+        CRCON expiration
+        <VipHelpHint label="About gameserver VIP expiration">
+          These dates come from CRCON’s active lists. The gameserver roster does
+          not supply an expiration. Not recorded means CRCON has no active
+          membership to determine the end time.
+        </VipHelpHint>
+      </Stack>
+    ),
     cell: ({ row }) => {
-      if (isIndefinite(row.original.vip_expiration)) {
-        return "Indefinite";
-      }
-      return dayjs(row.original.vip_expiration).format("LLL");
+      if (!isManaged(row.original))
+        return (
+          <Typography variant="body2" color="text.secondary">
+            Not recorded
+          </Typography>
+        );
+      const expiration = row.original.vip_expiration;
+      if (!expiration || dayjs(expiration).year() >= 3000) return "Indefinite";
+      return (
+        <Stack>
+          <Typography variant="body2">
+            {dayjs(expiration).format("LLL")}
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            {dayjs(expiration).fromNow()}
+          </Typography>
+        </Stack>
+      );
     },
   },
 ];
-
 export default vipColumns;

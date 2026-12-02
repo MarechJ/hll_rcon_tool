@@ -1,60 +1,73 @@
-import { Alert, Chip, Stack, Typography } from "@mui/material";
+import { useState } from "react";
+import { Alert, Button, Collapse, Stack, Typography } from "@mui/material";
 
 const triggerLabels = {
-  startup: "Handler startup",
-  notification: "VIP List change",
-  periodic: "Periodic safety sync",
+  startup: "Startup",
+  notification: "VIP list change",
+  periodic: "Scheduled check",
   manual: "Manual synchronization",
 };
-
 const formatTimestamp = (value) => {
   if (!value) return "Never";
-
   const timestamp = new Date(value);
-  if (Number.isNaN(timestamp.getTime())) return value;
-
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "medium",
-  }).format(timestamp);
+  return Number.isNaN(timestamp.getTime())
+    ? value
+    : new Intl.DateTimeFormat(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(timestamp);
 };
-
-const VipSyncStatus = ({ status, error }) => {
-  if (error) {
+export default function VipSyncStatus({ status, error }) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  if (error)
     return (
       <Alert severity="error">
         The synchronization status could not be loaded.
       </Alert>
     );
-  }
-
-  if (!status || status.state === "never") {
+  if (!status || status.state === "never")
     return (
       <Alert severity="info">
-        No completed VIP synchronization has been recorded yet.
+        No completed sync yet. Preview changes to check this server.
       </Alert>
     );
-  }
-
   const severity =
     status.state === "running"
       ? "info"
       : status.state === "successful"
       ? "success"
       : "error";
-
   const stateLabel =
     status.state === "running"
-      ? "Synchronization running"
+      ? "Sync running"
       : status.state === "successful"
-      ? "Last synchronization successful"
-      : "Last synchronization failed";
-
+      ? "Last sync successful"
+      : "Last sync failed";
   return (
-    <Stack spacing={1.5}>
-      <Alert severity={severity}>
-        <Stack spacing={0.5}>
-          <Typography variant="subtitle2">{stateLabel}</Typography>
+    <Stack spacing={0.5}>
+      <Alert
+        severity={severity}
+        action={
+          <Button
+            color="inherit"
+            size="small"
+            aria-expanded={detailsOpen}
+            onClick={() => setDetailsOpen((value) => !value)}
+          >
+            {detailsOpen ? "Hide details" : "Sync details"}
+          </Button>
+        }
+      >
+        <Typography variant="body2">
+          {stateLabel} ·{" "}
+          {formatTimestamp(status.completed_at || status.started_at)}
+        </Typography>
+      </Alert>
+      <Collapse in={detailsOpen}>
+        <Stack spacing={0.5} sx={{ p: 1 }}>
+          <Typography variant="body2">
+            {status.added ?? 0} added or updated · {status.removed ?? 0} removed
+          </Typography>
           <Typography variant="body2">
             Trigger:{" "}
             {triggerLabels[status.trigger] ?? status.trigger ?? "Unknown"}
@@ -69,29 +82,7 @@ const VipSyncStatus = ({ status, error }) => {
             Last successful sync: {formatTimestamp(status.last_success_at)}
           </Typography>
         </Stack>
-      </Alert>
-
-      <Stack direction="row" gap={1} flexWrap="wrap">
-        <Chip
-          size="small"
-          color="success"
-          variant="outlined"
-          label={`${status.added ?? 0} added or updated`}
-        />
-        <Chip
-          size="small"
-          color="error"
-          variant="outlined"
-          label={`${status.removed ?? 0} removed`}
-        />
-        <Chip
-          size="small"
-          color={status.failures?.length ? "error" : "default"}
-          variant="outlined"
-          label={`${status.failures?.length ?? 0} failures`}
-        />
-      </Stack>
-
+      </Collapse>
       {status.failures?.map((failure, index) => (
         <Alert
           key={`${failure.action}-${failure.player_id ?? "general"}-${index}`}
@@ -103,6 +94,4 @@ const VipSyncStatus = ({ status, error }) => {
       ))}
     </Stack>
   );
-};
-
-export default VipSyncStatus;
+}

@@ -60,6 +60,7 @@ import VipListRecordDialog from "@/components/VipList/VipListRecordDialog";
 import { ImportPartnerListButton, VipListPartnership } from "@/components/VipList/VipListPartnership";
 import { cmd } from "@/utils/fetchUtils";
 import VipManagementTabs from "@/components/VipManagementTabs";
+import VipHelpHint from "@/components/VipHelpHint";
 import { vipQueryKeys } from "@/queries/vip-query";
 import { PlayerDrawerLink } from "@/components/shared/PlayerDrawerLink";
 import {
@@ -68,14 +69,14 @@ import {
   vipListQueryOptions,
 } from "@/queries/vip-list-query";
 
-const formatServers = (servers) => {
+const formatServers = (servers, names = {}) => {
   if (servers === null) return "All servers";
   if (!servers?.length) return "No servers";
-  return servers.map((server) => `#${server}`).join(", ");
+  return servers.map((server) => names[server] || `Server #${server}`).join(", ");
 };
 
 const formatExpiration = (expiresAt) => {
-  if (!expiresAt) return "Never";
+  if (!expiresAt) return "Indefinite";
   return dayjs(expiresAt).format("YYYY-MM-DD HH:mm");
 };
 
@@ -322,12 +323,12 @@ function RecordTable({
                     />
                   </TableCell>
                 )}
-                <TableCell>{sortHeader("player", "Player")}</TableCell>
+                <TableCell><Stack direction="row" alignItems="center" gap={0.5}>{sortHeader("player", "Player")}<VipHelpHint label="About player names">Names update from the player database. Players not seen by CRCON may have a manual name or appear as Unknown player. The player ID identifies the membership.</VipHelpHint></Stack></TableCell>
                 {showList && (
                   <TableCell>{sortHeader("list", "VIP list")}</TableCell>
                 )}
-                <TableCell>{sortHeader("status", "Status")}</TableCell>
-                <TableCell>{sortHeader("expiration", "Expiration")}</TableCell>
+                <TableCell><Stack direction="row" alignItems="center" gap={0.5}>{sortHeader("status", "Status")}<VipHelpHint label="About VIP record status">Active records grant VIP when their list applies to a server. Inactive, expired, and unresolved records do not. Check Gameserver Status to confirm what the server reports.</VipHelpHint></Stack></TableCell>
+                <TableCell><Stack direction="row" alignItems="center" gap={0.5}>{sortHeader("expiration", "Expiration")}<VipHelpHint label="About VIP expiration">Each membership has its own end time. Across applicable lists, the latest expiration wins; an indefinite membership keeps VIP active. Durations are not added automatically.</VipHelpHint></Stack></TableCell>
                 <TableCell>{sortHeader("admin", "Added by")}</TableCell>
                 <TableCell>Notes</TableCell>
                 {showActions && <TableCell align="right">Actions</TableCell>}
@@ -374,12 +375,7 @@ function RecordTable({
                             >
                               {record.player_name}
                             </PlayerDrawerLink>
-                            <Chip
-                              label="Player database"
-                              color="primary"
-                              variant="outlined"
-                              size="small"
-                            />
+
                           </Stack>
                         ) : record.description ? (
                           <Stack
@@ -392,11 +388,7 @@ function RecordTable({
                             <Typography variant="body2">
                               {record.description}
                             </Typography>
-                            <Chip
-                              label="Manual name"
-                              variant="outlined"
-                              size="small"
-                            />
+
                           </Stack>
                         ) : (
                           <Typography variant="body2" color="text.secondary">
@@ -451,7 +443,7 @@ function RecordTable({
                         size="small"
                       />
                     </TableCell>
-                    <TableCell>{formatExpiration(record.expires_at)}</TableCell>
+                    <TableCell><Stack><Typography variant="body2">{formatExpiration(record.expires_at)}</Typography>{record.expires_at && <Typography variant="caption" color="text.secondary">{dayjs(record.expires_at).fromNow()}</Typography>}</Stack></TableCell>
                     <TableCell>{record.admin_name || "—"}</TableCell>
                     <TableCell>{record.notes || "—"}</TableCell>
                     {showActions && (
@@ -1192,7 +1184,7 @@ export default function VipListsPage() {
         <Box sx={{ flexGrow: 1 }}>
           <Typography variant="h4">VIP Lists</Typography>
           <Typography color="text.secondary">
-            Database-backed VIP lists for HLL and HLL: Vietnam.
+            Organize VIP memberships and expiration dates. Changes sync to the servers assigned to each list.
           </Typography>
         </Box>
 
@@ -1220,7 +1212,7 @@ export default function VipListsPage() {
       )}
 
       {lists.length === 0 ? (
-        <Alert severity="info">No VIP lists have been configured.</Alert>
+        <Alert severity="info">Create a VIP list to get started. You can then add players or import existing VIPs from Gameserver Status.</Alert>
       ) : (
         <Stack direction={{ xs: "column", lg: "row" }} spacing={2}>
           <Paper
@@ -1278,7 +1270,7 @@ export default function VipListsPage() {
                   <Stack alignItems="flex-start">
                     <Stack direction="row" spacing={0.75} alignItems="center">
                       <Typography variant="body2">
-                        {`${vipList.name} (ID ${vipList.id})`}
+                        {vipList.name}
                       </Typography>
                       {vipList.id === defaultList?.id && (
                         <Chip
@@ -1301,7 +1293,7 @@ export default function VipListsPage() {
                       )}
                     </Stack>
                     <Typography variant="caption">
-                      {formatServers(vipList.servers)}
+                      {formatServers(vipList.servers, serverOptions)}
                     </Typography>
                   </Stack>
                 </Button>
@@ -1420,10 +1412,10 @@ export default function VipListsPage() {
                 >
                   <Box sx={{ minWidth: 0, flex: 1 }}>
                     <Typography variant="h5">
-                      {`${selectedList.name} (ID ${selectedList.id})`}
+                      {selectedList.name}
                     </Typography>
                     <Typography color="text.secondary">
-                      {formatServers(selectedList.servers)}
+                      {formatServers(selectedList.servers, serverOptions)}
                     </Typography>
                     <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1} sx={{ mt: 1 }}>
                     {selectedListIsDefault && (
@@ -1438,24 +1430,16 @@ export default function VipListsPage() {
                       <Chip icon={<ShareIcon />} label="Shared" color="info" variant="outlined" />
                     )}
                     <Chip
-                      label={selectedList.expired_retention_days === null
-                        ? "Keep expired records"
-                        : selectedList.expired_retention_days === 0
-                        ? "Delete expired automatically"
-                        : `Delete expired after ${selectedList.expired_retention_days} day(s)`}
-                      variant="outlined"
-                    />
-                    <Chip
                       label={selectedList.default_expiration_seconds === null
-                        ? "New VIPs: no default duration"
+                        ? "New VIPs: indefinite"
                         : selectedList.default_expiration_seconds === 0
-                        ? "New VIPs: never expire"
+                        ? "New VIPs: indefinite"
                         : `New VIPs: ${formatDuration(selectedList.default_expiration_seconds)}`}
                       variant="outlined"
                     />
-                    {(selectedList.flags ?? []).map((flag) => (
-                      <Chip key={flag} label={`Flag: ${flag}`} variant="outlined" />
-                    ))}
+                    <VipHelpHint label="About this list">
+                      {`List #${selectedList.id}. ${selectedList.default_expiration_seconds == null || selectedList.default_expiration_seconds === 0 ? "New memberships have no expiry." : `New memberships start with ${formatDuration(selectedList.default_expiration_seconds)} from entry.`} Changing the default duration does not change existing records. ${selectedList.expired_retention_days === null ? "Expired records are retained." : selectedList.expired_retention_days === 0 ? "Expired records are deleted automatically." : `Expired records are deleted after ${selectedList.expired_retention_days} days.`} Flags: ${(selectedList.flags ?? []).join(" ") || "none"}.`}
+                    </VipHelpHint>
                     </Stack>
                   </Box>
                   <Stack direction="row" alignItems="center" justifyContent={{ xs: "flex-start", lg: "flex-end" }} flexWrap="wrap" gap={1}>
@@ -1526,13 +1510,10 @@ export default function VipListsPage() {
                   alignItems={{ xs: "stretch", sm: "center" }}
                 >
                   <Box sx={{ flexGrow: 1 }}>
-                    <Typography fontWeight={600}>
-                      {selectedRecordIds.length} records selected
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Selection includes active, inactive and expired records in
-                      this VIP list.
-                    </Typography>
+                    <Stack direction="row" alignItems="center" gap={0.5}>
+                      <Typography fontWeight={600}>{selectedRecordIds.length} {selectedRecordIds.length === 1 ? "record" : "records"} selected</Typography>
+                      <VipHelpHint label="About selected records">Selection can include active, inactive, and expired records, including records hidden by the current filter. Review the operation to see what changes or is skipped.</VipHelpHint>
+                    </Stack>
                   </Box>
                   <Button
                     onClick={() => setSelectedRecordIds([])}
@@ -1547,12 +1528,7 @@ export default function VipListsPage() {
                   >
                     Bulk actions
                   </Button>
-                  {canMoveRecords && <Button
-                    variant="outlined"
-                    startIcon={<DriveFileMoveOutlinedIcon />}
-                    onClick={() => setMoveSelection(selectedRecords)}
-                    disabled={recordMutationPending}
-                  >Move selected</Button>}
+
                 </Stack>
               </Paper>
             )}
@@ -1563,7 +1539,9 @@ export default function VipListsPage() {
               loading={viewingAllLists
                 ? allListQueries.some((query) => query.isPending)
                 : activeLoading || inactiveLoading || pendingLoading}
-              emptyText="No VIP records match the selected filters."
+              emptyText={!viewingAllLists && activeRecords.length + inactiveRecords.length + pendingRecords.length === 0
+                ? "No players in this list yet. Add a record, or import existing VIPs from Gameserver Status."
+                : "No VIP records match the selected filters."}
               showList={viewingAllLists}
               listNames={listNames}
               selectable={!viewingAllLists && !selectedList?.is_imported}
