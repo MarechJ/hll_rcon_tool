@@ -6,8 +6,19 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select
 
-from rcon.models import VipList, VipListShare, enter_session
+from rcon.models import VipList, VipListRecord, VipListShare, enter_session
 from rcon.vip import get_active_vip_records
+
+
+def _shared_player_name(record: VipListRecord) -> str | None:
+    """Publish a display fallback without exporting the player's alias history."""
+    name = next(
+        (alias.name for alias in record.player.names if alias.name.strip()),
+        record.description,
+    )
+    # The v1 feed's description field is limited to 255 characters. Keep the
+    # same field so existing partner importers can display saved names too.
+    return name[:255] if name else None
 
 
 def _share_info(share: VipListShare) -> dict:
@@ -129,7 +140,7 @@ def get_partner_feed(token: str) -> dict | None:
             "records": [
                 {
                     "player_id": record.player.player_id,
-                    "description": record.description,
+                    "description": _shared_player_name(record),
                     "expires_at": record.expires_at,
                 }
                 for record in records

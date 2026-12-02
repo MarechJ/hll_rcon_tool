@@ -203,6 +203,11 @@ key. An imported partner list is a separate list here: normal record edits and
 time adjustments cannot change the partner’s records. Approval, exclusion, local
 settings, and **Copy to own list** let you control how those memberships apply.
 
+The sharing server sends a display name for each known player. A receiver uses
+that name when no local alias is saved; local names take priority. Receiving a
+partner name does not add it to local player history or approve the membership.
+To fill names on an older import, update the sharing server and use **Sync now**.
+
 Use **Sync now** in the partner list header to fetch the latest partner records.
 Partner settings are in the list’s options menu. If a
 partner feed fails, imported memberships are suspended locally until a successful

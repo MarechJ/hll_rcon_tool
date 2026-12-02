@@ -1,12 +1,14 @@
 """Partner imports must never override a locally owned VIP entry."""
 
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import delete
 
 from rcon.commands import HLLCommandFailedError
-from rcon.models import VipList, VipListRecord, VipListShare, enter_session
+from rcon.models import PlayerName, VipList, VipListRecord, VipListShare, enter_session
 from rcon.vip import (
     add_record_to_vip_list,
     create_vip_list,
@@ -25,7 +27,48 @@ from rcon.vip_import import (
     sync_import,
     update_import_settings,
 )
-from rcon.vip_sharing import create_share, get_partner_feed, revoke_share, rotate_share
+from rcon.vip_sharing import (
+    _shared_player_name,
+    create_share,
+    get_partner_feed,
+    revoke_share,
+    rotate_share,
+)
+
+
+@pytest.mark.parametrize(
+    ("names", "fallback", "expected"),
+    [
+        ([], "Manual name", "Manual name"),
+        ([" ", "Known alias"], None, "Known alias"),
+        (["x" * 300], None, "x" * 255),
+    ],
+)
+def test_shared_display_names_remain_compatible_with_feed_limits(
+    names, fallback, expected
+):
+    record = SimpleNamespace(
+        player=SimpleNamespace(names=[SimpleNamespace(name=name) for name in names]),
+        description=fallback,
+    )
+    name = _shared_player_name(record)
+    assert name == expected
+    parsed = _parse_feed(
+        {
+            "failed": False,
+            "result": {
+                "schema_version": 1,
+                "records": [
+                    {
+                        "player_id": "76561199988877765",
+                        "description": name,
+                        "expires_at": None,
+                    }
+                ],
+            },
+        }
+    )
+    assert parsed[0]["description"] == expected
 
 
 @pytest.mark.parametrize("secret", ["rcon", "long-existing-secret-for-imports"])
@@ -397,3 +440,65 @@ def test_present_partner_expiry_keeps_first_import_and_approval(
     cleanup_expired_vip_records()
     with enter_session() as sess:
         assert sess.get(VipListRecord, record_id) is None
+
+
+def test_partner_feed_names_display_without_creating_local_aliases(monkeypatch):
+    monkeypatch.setenv("RCONWEB_API_SECRET", "rcon")
+    monkeypatch.setattr("rcon.vip._notify_vip_sync", lambda *_: None)
+    monkeypatch.setattr("rcon.vip_import._notify_vip_sync", lambda *_: None)
+    monkeypatch.setattr("rcon.vip_import._send_webhook", lambda *_: None)
+    monkeypatch.setattr("rcon.vip_import._validate_url", lambda url: url)
+    source = create_vip_list(f"Named source {uuid4().hex}")
+    imported = None
+    pid = str(76561190000000000 + int(uuid4().hex[:8], 16))
+    try:
+        source_record = add_record_to_vip_list(pid, source["id"], notes="Private note")
+        with enter_session() as sess:
+            player = sess.get(VipListRecord, source_record["id"]).player
+            player.names.append(PlayerName(name="Partner player"))
+        share = create_share(source["id"], "Names test")
+        feed = get_partner_feed(share["token"])
+        assert feed["records"][0]["description"] == "Partner player"
+        assert set(feed["records"][0]) == {"player_id", "description", "expires_at"}
+        # Simulate a receiving CRCON which has not seen this player locally.
+        with enter_session() as sess:
+            record = sess.get(VipListRecord, source_record["id"])
+            sess.execute(
+                delete(PlayerName).where(PlayerName.player_id_id == record.player_id_id)
+            )
+        monkeypatch.setattr(
+            "rcon.vip_import._fetch",
+            lambda *_: _parse_feed({"failed": False, "result": feed}),
+        )
+        imported = create_import(
+            "Named partner",
+            "https://partner.example/api/get_shared_vip_list",
+            share["token"],
+        )
+        sync_import(imported["id"])
+        with enter_session() as sess:
+            record = get_player_vip_list_record(sess, pid, imported["id"])
+            assert record.to_dict()["description"] == "Partner player"
+            assert record.to_dict()["player_name"] is None
+            assert not record.player.names
+            assert not record.active and not record.partner_approved
+        # Later syncs update the display name while preserving approval.
+        feed["records"][0]["description"] = "Renamed partner player"
+        sync_import(imported["id"])
+        with enter_session() as sess:
+            record = get_player_vip_list_record(sess, pid, imported["id"])
+            assert record.description == "Renamed partner player"
+            assert not record.partner_approved
+            record.player.names.append(PlayerName(name="Locally known player"))
+        sync_import(imported["id"])
+        with enter_session() as sess:
+            record = get_player_vip_list_record(sess, pid, imported["id"])
+            assert record.to_dict()["player_name"] == "Locally known player"
+            assert record.to_dict()["description"] is None
+            assert [alias.name for alias in record.player.names] == [
+                "Locally known player"
+            ]
+    finally:
+        if imported is not None:
+            delete_vip_list(imported["id"])
+        delete_vip_list(source["id"])

@@ -25,8 +25,13 @@ never-used key shows **Never**; invalid requests do not update this timestamp.
 
 The partner requests `GET /api/get_shared_vip_list` with
 `Authorization: Bearer <share key>`. This endpoint requires no CRCON account and
-exposes only active, unexpired player IDs, descriptions for players without a
-known name, and expiration timestamps. It never exports notes, list flags,
+exposes only active, unexpired player IDs, display names, and expiration
+timestamps. The v1 `description` field carries the latest nonblank saved name,
+or the record's fallback name if no alias is known (up to 255 characters).
+Receivers use it when they have no local saved name; local aliases take priority.
+Partner names do not become local player-history aliases. Existing imported
+records pick up names on their next successful sync after the sharing server is
+updated; re-importing the list is unnecessary. It never exports notes, list flags,
 permissions, other lists, or the CRCON API key. Invalid or revoked credentials
 return HTTP 401.
 
