@@ -16,6 +16,7 @@ from rcon.vip import (
     get_player_vip_list_record,
 )
 from rcon.vip_import import (
+    _cipher,
     _parse_feed,
     _validate_url,
     create_import,
@@ -25,6 +26,24 @@ from rcon.vip_import import (
     update_import_settings,
 )
 from rcon.vip_sharing import create_share, get_partner_feed, revoke_share, rotate_share
+
+
+@pytest.mark.parametrize("secret", ["rcon", "long-existing-secret-for-imports"])
+def test_import_encryption_supports_existing_secret_lengths(monkeypatch, secret):
+    monkeypatch.setenv("RCONWEB_API_SECRET", secret)
+    encrypted = _cipher().encrypt(b"partner-share-key")
+    assert b"partner-share-key" not in encrypted
+    assert _cipher().decrypt(encrypted) == b"partner-share-key"
+
+
+@pytest.mark.parametrize("secret", [None, ""])
+def test_import_encryption_requires_configured_secret(monkeypatch, secret):
+    if secret is None:
+        monkeypatch.delenv("RCONWEB_API_SECRET", raising=False)
+    else:
+        monkeypatch.setenv("RCONWEB_API_SECRET", secret)
+    with pytest.raises(ValueError, match="Set RCONWEB_API_SECRET"):
+        _cipher()
 
 
 def test_partner_feed_rejects_partial_or_duplicate_data():
@@ -109,10 +128,11 @@ def test_share_is_scoped_and_revocable(monkeypatch):
         delete_vip_list(second["id"])
 
 
-def test_partner_approval_exclusion_and_own_list_survive_removal(monkeypatch):
-    monkeypatch.setenv(
-        "RCONWEB_API_SECRET", "test-secret-for-vip-import-encryption-123456"
-    )
+@pytest.mark.parametrize(
+    "secret", ["rcon", "test-secret-for-vip-import-encryption-123456"]
+)
+def test_partner_approval_exclusion_and_own_list_survive_removal(monkeypatch, secret):
+    monkeypatch.setenv("RCONWEB_API_SECRET", secret)
     monkeypatch.setattr("rcon.vip_import._validate_url", lambda url: url)
     monkeypatch.setattr("rcon.vip_import._notify_vip_sync", lambda *_: None)
     monkeypatch.setattr("rcon.vip._notify_vip_sync", lambda *_: None)

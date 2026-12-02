@@ -36,8 +36,12 @@ Select **Import partner list**, enter the HTTPS feed URL and key, and optionally
 configure a Discord webhook and an inactive-record retention period. A key is
 encrypted at rest using the CRCON web secret. Keep `RCONWEB_API_SECRET` stable
 and set it to the same strong value on both backend and supervisor containers.
-Imports require a configured value of at least 16 characters. Rotating it requires reconnecting
-partner imports. The feed URL must resolve to public addresses, use HTTPS on
+Imports require a configured, non-empty value. Existing shorter secrets are
+supported; do not change an installation's secret just to enable imports. The
+encryption key is derived from the configured value; key derivation does not
+make a short secret harder to guess. Use a long random secret for new
+installations. Rotating an existing secret affects authentication and requires
+reconnecting partner imports. The feed URL must resolve to public addresses, use HTTPS on
 port 443, and end in `/api/get_shared_vip_list`.
 The **Settings** action in the imported list's **⋮ options menu** can later change its local
 name, approval mode, retention period, or webhook without losing imported records
