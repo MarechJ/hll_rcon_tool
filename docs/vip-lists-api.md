@@ -566,8 +566,9 @@ requires add permission. Authenticated usernames supply new-record attribution.
 
 ### Adjusting selected VIP list records
 
-The VIP list header keeps **Add record** visible and groups other actions in its
-options menu. The same list actions are also available from the sidebar menu.
+The VIP list header keeps **Add record** visible for owned lists and **Sync now**
+for partner lists, with other actions in its options menu. List actions are also
+available from the sidebar menu.
 
 **Bulk actions → Extend VIP / Shorten VIP** adjusts only the selected records in
 that list, with a duration in days, hours, or minutes. Review shows each proposed
@@ -873,10 +874,12 @@ errors without changing the request.
 
 ## First-run setup and importing gameserver VIPs
 
-After seeding a new server's configuration, CRCON creates an empty
-`Default Server #N` list assigned only to that server and selects it as the
-default. This also repairs existing installations with no owned lists applicable
-to the server. Initialization is idempotent, preserves existing default choices,
+After seeding a new server's configuration, CRCON selects an existing applicable
+owned list as its default, choosing the oldest list if several exist. If none
+exists, it creates an empty `Default Server #N` list assigned only to that server.
+Legacy upgrades select `Migrated Server #N` without creating an extra empty list.
+Initialization also repairs existing installations with no applicable owned lists.
+It is idempotent, preserves existing default choices,
 and respects an explicitly cleared default when owned lists still exist.
 An unconfigured unknown-VIP policy remains `ignore_unknown`.
 

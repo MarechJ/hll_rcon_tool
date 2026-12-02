@@ -41,7 +41,7 @@ partner imports. The feed URL must resolve to public addresses, use HTTPS on
 port 443, and end in `/api/get_shared_vip_list`.
 The **Settings** action in the imported list's **⋮ options menu** can later change its local
 name, approval mode, retention period, or webhook without losing imported records
-or local exclusions. **Synchronize now** is in the same menu.
+or local exclusions. **Sync now** is visible in the imported list's header.
 It can also replace an imported partner key after validating the new key against
 the feed; leaving the field blank keeps the existing key.
 Local flags and a maximum VIP duration can also be configured there using the
@@ -59,7 +59,7 @@ partner removal still deactivates an imported record. Never expire also disables
 automatic deletion for that import, including entries removed by the partner;
 those remain for manual review or deletion.
 
-An import starts empty. Select the imported list and click **Synchronize now** to
+An import starts empty. Select the imported list and click **Sync now** to
 load it. By default, newly discovered players await local approval. The alternative
 automatic mode activates them at the first successful synchronization. Partner
 changes to existing entries, expiration, and removal are applied automatically.

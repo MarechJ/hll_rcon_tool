@@ -25,6 +25,9 @@ connection (RCON).
 
 New installations normally have an empty default list for each configured server.
 You can start using it immediately. Creating more lists is optional.
+When upgrading an existing installation, **Migrated Server #N** contains that
+server’s legacy VIP records and becomes its default. An extra empty default list
+is created only when the server has no applicable owned list to use.
 
 ## Lists, records, and servers
 
@@ -187,7 +190,8 @@ key. An imported partner list is a separate list here: normal record edits and
 time adjustments cannot change the partner’s records. Approval, exclusion, local
 settings, and **Copy to own list** let you control how those memberships apply.
 
-Partner settings and **Synchronize now** are in the list’s options menu. If a
+Use **Sync now** in the partner list header to fetch the latest partner records.
+Partner settings are in the list’s options menu. If a
 partner feed fails, imported memberships are suspended locally until a successful
 sync restores eligible entries. Other owned memberships can still grant access.
 

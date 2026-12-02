@@ -186,18 +186,23 @@ def initialize_default_vip_list(
         return existing
     # Existing lists with no default may reflect an explicit clear action.
     # Also repair older fresh installations which have no owned lists at all.
-    if not new_server and any(
-        listing.partner_import is None
+    owned_lists = [
+        listing
         for listing in get_vip_lists_for_server(sess, server_number)
-    ):
+        if listing.partner_import is None
+    ]
+    if owned_lists and not new_server:
         return None
-    listing = VipList(
-        name=f"Default Server #{server_number}",
-        sync=VipListSyncMethod.IGNORE_UNKNOWN,
-        flags=[],
-    )
-    listing.set_server_numbers([server_number])
-    sess.add(listing)
+    if owned_lists:
+        listing = owned_lists[0]
+    else:
+        listing = VipList(
+            name=f"Default Server #{server_number}",
+            sync=VipListSyncMethod.IGNORE_UNKNOWN,
+            flags=[],
+        )
+        listing.set_server_numbers([server_number])
+        sess.add(listing)
     sess.add(VipListDefault(server_number=server_number, vip_list=listing))
     sess.flush()
     return listing

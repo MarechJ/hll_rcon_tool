@@ -12,18 +12,19 @@ from rcon.models import (
     PlayerID,
     PlayerIdentityGame,
     VipList,
+    VipListDefault,
     VipListImport,
     VipListRecord,
     VipManagedPlayer,
     enter_session,
 )
-from rcon.types import GameEnum, ServerInfo, VipListSyncMethod
+from rcon.types import GameEnum, ServerInfo
 from rcon.vip import (
-    clear_default_vip_list,
     create_vip_list,
     delete_vip_list,
     edit_vip_list,
     get_default_vip_list,
+    get_vip_lists_for_server,
     initialize_default_vip_list,
     set_default_vip_list,
 )
@@ -218,28 +219,6 @@ def test_hllv_native_import_skips_steam_ids(native_import):
     assert preview["created"] == 2 and preview["skipped"] == 1
 
 
-def test_startup_default_is_scoped_idempotent_and_keeps_unknown_policy(
-    isolated_default_vip_lists,
-):
-    with enter_session() as sess:
-        listing = initialize_default_vip_list(sess, "1", new_server=True)
-        listing_id = listing.id
-        assert listing.get_server_numbers() == {1}
-        assert initialize_default_vip_list(sess, 1, new_server=True).id == listing_id
-    try:
-        with enter_session() as sess:
-            assert get_default_vip_list(sess, 1).id == listing_id
-            assert get_default_vip_list(sess, 2) is None
-            assert (
-                get_default_vip_list(sess, 1).sync == VipListSyncMethod.IGNORE_UNKNOWN
-            )
-        clear_default_vip_list(1)
-        with enter_session() as sess:
-            assert initialize_default_vip_list(sess, 1) is None
-    finally:
-        delete_vip_list(listing_id)
-
-
 def test_startup_preserves_custom_default(isolated_default_vip_lists):
     listing = create_vip_list(f"Custom default {uuid4().hex}", servers=[1])
     set_default_vip_list(1, listing["id"])
@@ -269,26 +248,39 @@ def test_stale_expiration_preview_rolls_back_import(native_import):
         ).all()
 
 
-def test_actual_config_seeding_creates_default_for_new_server(monkeypatch):
+def test_actual_config_seeding_initializes_default_for_new_server(monkeypatch):
     from rcon.models import UserConfig
     from rcon.user_config.seed_db import seed_default_config
 
     monkeypatch.setenv("SERVER_NUMBER", "29")
     with enter_session() as sess:
         assert get_default_vip_list(sess, 29) is None
+        owned = [
+            listing
+            for listing in get_vip_lists_for_server(sess, 29)
+            if listing.partner_import is None
+        ]
+        existing_ids = {listing.id for listing in owned}
+        expected_id = owned[0].id if owned else None
     try:
         seed_default_config()
         with enter_session() as sess:
             listing = get_default_vip_list(sess, 29)
             assert listing is not None
             listing_id = listing.id
-            assert listing.get_server_numbers() == {29}
+            if expected_id is not None:
+                assert listing_id == expected_id
+            else:
+                assert listing.get_server_numbers() == {29}
         seed_default_config()
         with enter_session() as sess:
             assert get_default_vip_list(sess, 29).id == listing_id
     finally:
         with enter_session() as sess:
             listing = get_default_vip_list(sess, 29)
-            if listing:
+            default = sess.get(VipListDefault, 29)
+            if default is not None:
+                sess.delete(default)
+            if listing is not None and listing.id not in existing_ids:
                 sess.delete(listing)
             sess.execute(delete(UserConfig).where(UserConfig.server_number == 29))

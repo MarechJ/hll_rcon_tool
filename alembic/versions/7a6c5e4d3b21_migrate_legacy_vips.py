@@ -6,7 +6,6 @@ Revises: 4f3a2c1d9e80
 
 from alembic import op
 
-
 revision = "7a6c5e4d3b21"
 down_revision = "4f3a2c1d9e80"
 branch_labels = None
@@ -82,8 +81,8 @@ def upgrade():
         """
     )
 
-    # Create one operational default list for every configured or legacy
-    # server which does not already have a default assignment.
+    # Reuse applicable owned lists, including the migrated list. Only create
+    # a fallback when a server has neither a default nor an owned list.
     op.execute(
         """
         WITH configured_servers AS (
@@ -114,10 +113,15 @@ def upgrade():
         WHERE NOT EXISTS (
             SELECT 1
             FROM vip_list
-            WHERE vip_list.name =
-                      'Default Server #' || missing_defaults.server_number
-              AND vip_list.servers =
-                      (1::bigint << (missing_defaults.server_number - 1))
+            WHERE (
+                vip_list.servers IS NULL
+                OR (vip_list.servers &
+                    (1::bigint << (missing_defaults.server_number - 1))) <> 0
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM vip_list_import
+                WHERE vip_list_import.vip_list_id = vip_list.id
+            )
         )
         ORDER BY missing_defaults.server_number
         """
@@ -142,15 +146,25 @@ def upgrade():
             (
                 SELECT vip_list.id
                 FROM vip_list
-                WHERE vip_list.name =
-                          'Default Server #' ||
-                          configured_servers.server_number
-                  AND vip_list.servers =
-                      (
-                          1::bigint <<
-                          (configured_servers.server_number - 1)
-                      )
-                ORDER BY vip_list.id
+                WHERE (
+                    vip_list.servers IS NULL
+                    OR (vip_list.servers &
+                        (1::bigint <<
+                         (configured_servers.server_number - 1))) <> 0
+                )
+                AND NOT EXISTS (
+                    SELECT 1 FROM vip_list_import
+                    WHERE vip_list_import.vip_list_id = vip_list.id
+                )
+                ORDER BY
+                    CASE WHEN
+                        vip_list.name = 'Migrated Server #' ||
+                            configured_servers.server_number
+                        AND vip_list.servers =
+                            (1::bigint <<
+                             (configured_servers.server_number - 1))
+                    THEN 0 ELSE 1 END,
+                    vip_list.id
                 LIMIT 1
             )
         FROM configured_servers
@@ -230,6 +244,4 @@ def downgrade():
     # Recreating player_vip would be lossy: VIP Lists may contain records,
     # expirations and assignments which cannot be represented by the legacy
     # model. Do not silently synthesize legacy data.
-    raise RuntimeError(
-        "Downgrade across the legacy VIP migration is not supported"
-    )
+    raise RuntimeError("Downgrade across the legacy VIP migration is not supported")

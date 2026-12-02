@@ -143,7 +143,7 @@ export function VipListPartnership({ list, canManageShares, canManageImports, on
     if (settingsRequest) openSettings();
   }, [settingsRequest]);
   const importActions = <>
-    <Button startIcon={<SyncIcon />} onClick={() => sync.mutate()} disabled={sync.isPending}>Synchronize now</Button>
+    <Button variant="contained" startIcon={<SyncIcon />} onClick={() => sync.mutate()} disabled={sync.isPending}>Sync now</Button>
   </>;
   useEffect(() => {
     if (!syncRequest || handledSyncRequest.current === syncRequest) return;

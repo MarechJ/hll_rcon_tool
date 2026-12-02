@@ -81,7 +81,12 @@ For each legacy server it creates a list named:
 Migrated Server #<server_number>
 ```
 
-and preserves the legacy player assignment and expiration.
+and preserves the legacy player assignment and expiration. This migrated list
+becomes the server's default, unless a default is already assigned. No additional
+empty `Default Server #N` list is created. Servers without legacy records reuse
+an applicable owned list (the oldest if several exist), creating a scoped
+`Default Server #N` only when no such list exists. Imported partner lists cannot
+serve as writable defaults.
 
 Expiration timestamps at or beyond the historical year-3000 sentinel are
 converted to no expiration. Real finite expiration dates remain finite.
@@ -89,11 +94,15 @@ converted to no expiration. Real finite expiration dates remain finite.
 Before removing `player_vip`, the migration validates that every legacy VIP
 row is represented by a migrated VIP List record.
 
-Revision `8c2d4e6f901a` assigns each migrated list as its server's initial
-default when the previously generated default is still empty and unmodified.
+For installations upgraded using an earlier version of this branch, revision
+`8c2d4e6f901a` assigns each migrated list as its server's initial default when the
+previously generated default is still empty and unmodified.
 This lets existing integrations update and revoke the migrated records through
 the legacy VIP API. Customized or populated defaults are preserved. Empty
-generated lists remain available for any explicit references.
+generated lists from earlier upgrades remain available for any explicit
+references. This fix prevents new duplicates; it does not delete existing lists.
+An unwanted empty list can be deleted through its options menu after checking
+that integrations such as Seed VIP do not reference it.
 
 The revision also adds `vip_managed_player` and database triggers that retain
 per-server ownership independently of list records. Apply this migration before

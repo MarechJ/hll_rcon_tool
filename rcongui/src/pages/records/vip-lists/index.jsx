@@ -540,6 +540,7 @@ export default function VipListsPage() {
   ]);
   const [selectedListId, setSelectedListId] = useState(null);
   const [importSyncRequest, setImportSyncRequest] = useState(null);
+  const [importActionsElement, setImportActionsElement] = useState(null);
   const [listSort, setListSort] = useState("name");
   const [listDialog, setListDialog] = useState(null);
   const [listMenu, setListMenu] = useState(null);
@@ -1449,6 +1450,9 @@ export default function VipListsPage() {
                       Add record
                     </Button>
                   )}
+                  {canManageImports && selectedList.is_imported && (
+                    <Box ref={setImportActionsElement} />
+                  )}
                   <IconButton
                     aria-label={`Options for ${selectedList.name}`}
                     onClick={(event) => setListMenu({ anchor: event.currentTarget, vipList: selectedList })}
@@ -1465,6 +1469,7 @@ export default function VipListsPage() {
               list={selectedList}
               servers={serverOptions}
               canManageImports={canManageImports}
+              actionsContainer={importActionsElement}
               hideActions
               syncRequest={importSyncRequest?.listId === selectedList.id ? importSyncRequest.nonce : null}
               onSyncRequestHandled={() => setImportSyncRequest(null)}
