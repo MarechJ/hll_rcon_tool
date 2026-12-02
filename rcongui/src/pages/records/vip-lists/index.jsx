@@ -25,6 +25,7 @@ import {
   Menu,
   MenuItem,
   Paper,
+  Pagination,
   Select,
   TextField,
   Stack,
@@ -217,8 +218,14 @@ function RecordTable({
   onPartnerPolicy,
   onCopy,
   importedListIds = [],
+  paginationKey,
 }) {
   const [sorting, setSorting] = useState({ field: "player", direction: "asc" });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+  useEffect(() => {
+    setPage(1);
+  }, [paginationKey]);
   const safeRecords = Array.isArray(records) ? records : [];
   const sortedRecords = [...safeRecords].sort((left, right) => {
     const value = (record) => {
@@ -252,21 +259,30 @@ function RecordTable({
       );
     return (result || idResult) * (sorting.direction === "asc" ? 1 : -1);
   });
+  const totalPages = Math.max(1, Math.ceil(sortedRecords.length / pageSize));
+  useEffect(() => {
+    setPage((current) => Math.min(current, totalPages));
+  }, [totalPages]);
+  const currentPage = Math.min(page, totalPages);
+  const pageRecords = sortedRecords.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const sortHeader = (field, title) => (
     <TableSortLabel
       active={sorting.field === field}
       direction={sorting.field === field ? sorting.direction : "asc"}
-      onClick={() => setSorting((current) => ({
-        field,
-        direction: current.field === field && current.direction === "asc" ? "desc" : "asc",
-      }))}
+      onClick={() => {
+        setPage(1);
+        setSorting((current) => ({
+          field,
+          direction: current.field === field && current.direction === "asc" ? "desc" : "asc",
+        }));
+      }}
     >
       {title}
     </TableSortLabel>
   );
   const showActions = Boolean(onEdit || onDelete || onMove || onPartnerPolicy || onCopy);
   const selectedSet = new Set(selectedRecordIds);
-  const selectableRecords = safeRecords.filter(
+  const selectableRecords = pageRecords.filter(
     (record) => record.record_type !== "pending"
   );
   const selectedVisibleCount = selectableRecords.filter((record) =>
@@ -312,7 +328,7 @@ function RecordTable({
                         onToggleRecords(selectableRecords, event.target.checked)
                       }
                       inputProps={{
-                        "aria-label": `Select all records in ${title}`,
+                        "aria-label": `Select all records on this page in ${title}`,
                       }}
                     />
                   </TableCell>
@@ -329,7 +345,7 @@ function RecordTable({
               </TableRow>
             </TableHead>
             <TableBody>
-              {sortedRecords.map((record) => {
+              {pageRecords.map((record) => {
                 const pending = record.record_type === "pending";
                 const active = !pending && record.is_active && !record.is_expired;
                 const rowKey = pending ? `pending-${record.id}` : `record-${record.id}`;
@@ -353,7 +369,7 @@ function RecordTable({
                         />
                       </TableCell>
                     )}
-                    <TableCell>
+                    <TableCell sx={{ minWidth: 180 }}>
                       <Stack spacing={0.25}>
                         {record.player_name ? (
                           <Stack
@@ -486,6 +502,22 @@ function RecordTable({
           </Table>
         </TableContainer>
       )}
+      <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} flexWrap="wrap" sx={{ p: 2 }}>
+        <Typography variant="body2" color="text.secondary">
+          {safeRecords.length.toLocaleString()} records
+        </Typography>
+        <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
+          <FormControl size="small" sx={{ minWidth: 110 }}>
+            <InputLabel id="vip-page-size-label">Page size</InputLabel>
+            <Select labelId="vip-page-size-label" label="Page size" value={pageSize}
+              onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }} disabled={loading}>
+              {[10, 20, 50, 100, 200].map((size) => <MenuItem value={size} key={size}>{size}</MenuItem>)}
+            </Select>
+          </FormControl>
+          <Pagination count={totalPages} page={currentPage} onChange={(_, value) => setPage(value)}
+            disabled={loading} showFirstButton showLastButton aria-label="VIP records pagination" />
+        </Stack>
+      </Stack>
     </Paper>
   );
 }
@@ -1136,35 +1168,8 @@ export default function VipListsPage() {
   }
 
   return (
-    <Stack spacing={2}>
+    <Stack spacing={1.5}>
       <VipManagementTabs />
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        spacing={1}
-        alignItems={{ xs: "flex-start", sm: "center" }}
-      >
-        <Box sx={{ flexGrow: 1 }}>
-          <Typography variant="h4">VIP Lists</Typography>
-          <Typography color="text.secondary">
-            Organize VIP memberships and expiration dates. Changes sync to the servers assigned to each list.
-          </Typography>
-        </Box>
-
-        {canCreateLists && (
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => setListDialog({ mode: "create" })}
-          >
-            Create list
-          </Button>
-        )}
-        {canManageImports && <ImportPartnerListButton serverNumber={serverNumber} onCreated={async (created) => {
-          await refreshLists();
-          if (created?.id) setSelectedListId(created.id);
-        }} />}
-      </Stack>
-
       {mutationPending && <LinearProgress />}
 
       {error && (
@@ -1173,15 +1178,34 @@ export default function VipListsPage() {
         </Alert>
       )}
 
-      {lists.length === 0 ? (
-        <Alert severity="info">Create a VIP list to get started. You can then add players or import existing VIPs from Gameserver Status.</Alert>
-      ) : (
-        <Stack direction={{ xs: "column", lg: "row" }} spacing={2}>
+      {lists.length === 0 && <Alert severity="info">Create a VIP list to get started, or import a partner list.</Alert>}
+      {(
+        <Stack direction={{ xs: "column", lg: "row" }} spacing={1.5} alignItems="flex-start">
           <Paper
             component="nav"
             variant="outlined"
-            sx={{ width: { xs: "100%", lg: 300 }, flexShrink: 0, p: 1 }}
+            sx={{ width: { xs: "100%", lg: 320 }, flexShrink: 0, p: 2 }}
           >
+            <Stack spacing={1.5} sx={{ mb: 2 }}>
+              <Typography variant="h6">VIP Lists</Typography>
+              <Typography variant="body2" color="text.secondary">Select a list to manage its VIP memberships.</Typography>
+              <Stack direction="row" gap={1} flexWrap="wrap">
+                {canCreateLists && (
+                  <Button
+                    size="small"
+                    variant="contained"
+                    startIcon={<AddIcon />}
+                    onClick={() => setListDialog({ mode: "create" })}
+                  >
+                    Create list
+                  </Button>
+                )}
+                {canManageImports && <ImportPartnerListButton serverNumber={serverNumber} onCreated={async (created) => {
+                  await refreshLists();
+                  if (created?.id) setSelectedListId(created.id);
+                }} />}
+              </Stack>
+            </Stack>
             <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 1, pb: 0.5 }}>
               <Typography variant="subtitle2">Lists</Typography>
               <Select
@@ -1196,9 +1220,9 @@ export default function VipListsPage() {
                 <MenuItem value="id">Created order</MenuItem>
               </Select>
             </Stack>
-            <Stack spacing={0.5}>
+            <Stack spacing={1} sx={{ mt: 1 }}>
               <Button
-                variant={viewingAllLists ? "contained" : "text"}
+                variant="outlined"
                 color={viewingAllLists ? "primary" : "inherit"}
                 onClick={() => setSelectedListId("all")}
                 sx={{
@@ -1216,9 +1240,11 @@ export default function VipListsPage() {
               </Button>
 
               {sortedLists.map((vipList) => (
-                <Box key={vipList.id} sx={{ display: "flex", alignItems: "center", minWidth: 0 }}>
+                <Box key={vipList.id} sx={{ display: "flex", alignItems: "center", minWidth: 0,
+                  border: 1, borderRadius: 1, borderColor: selectedListId === vipList.id ? "primary.main" : "divider",
+                  bgcolor: selectedListId === vipList.id ? "action.selected" : "background.paper" }}>
                 <Button
-                  variant={selectedListId === vipList.id ? "contained" : "text"}
+                  variant="text"
                   color={selectedListId === vipList.id ? "primary" : "inherit"}
                   onClick={() => setSelectedListId(vipList.id)}
                   sx={{
@@ -1230,8 +1256,8 @@ export default function VipListsPage() {
                   }}
                 >
                   <Stack alignItems="flex-start">
-                    <Stack direction="row" spacing={0.75} alignItems="center">
-                      <Typography variant="body2">
+                    <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
+                      <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
                         {vipList.name}
                       </Typography>
                       {vipList.id === defaultList?.id && (
@@ -1330,7 +1356,7 @@ export default function VipListsPage() {
             </Menu>
           </Paper>
 
-          <Stack spacing={2} sx={{ minWidth: 0, flex: 1 }}>
+          <Stack component="main" spacing={1} sx={{ minWidth: 0, width: "100%" }}>
             {viewingAllLists && (
               <Paper variant="outlined" sx={{ p: 2 }}>
                 <Stack
@@ -1340,7 +1366,7 @@ export default function VipListsPage() {
                   gap={2}
                 >
                   <Box>
-                    <Typography variant="h5">All lists</Typography>
+                    <Typography variant="h6">All lists</Typography>
                     <Typography color="text.secondary">
                       Search and export records across all VIP lists.
                     </Typography>
@@ -1365,7 +1391,7 @@ export default function VipListsPage() {
                   gap={2}
                 >
                   <Box sx={{ minWidth: 0, flex: 1 }}>
-                    <Typography variant="h5">
+                    <Typography variant="h6">
                       {selectedList.name}
                     </Typography>
                     <Typography color="text.secondary">
@@ -1452,7 +1478,7 @@ export default function VipListsPage() {
               <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                 {viewingAllLists
                   ? `${filteredAllListRecords.length} matches across ${lists.length} lists`
-                  : `${filteredCurrentRecords.length} of ${activeRecords.length + inactiveRecords.length + pendingRecords.length} records shown`}
+                  : `${filteredCurrentRecords.length} of ${activeRecords.length + inactiveRecords.length + pendingRecords.length} records match`}
               </Typography>
             </Paper>
 
@@ -1466,7 +1492,7 @@ export default function VipListsPage() {
                   <Box sx={{ flexGrow: 1 }}>
                     <Stack direction="row" alignItems="center" gap={0.5}>
                       <Typography fontWeight={600}>{selectedRecordIds.length} {selectedRecordIds.length === 1 ? "record" : "records"} selected</Typography>
-                      <VipHelpHint label="About selected records">Selection can include active, inactive, and expired records, including records hidden by the current filter. Review the operation to see what changes or is skipped.</VipHelpHint>
+                      <VipHelpHint label="About selected records">Selection can include active, inactive, and expired records on other pages or hidden by the current filter. The table header checkbox selects only the current page. Review the operation to see what changes or is skipped.</VipHelpHint>
                     </Stack>
                   </Box>
                   <Button
@@ -1488,6 +1514,7 @@ export default function VipListsPage() {
             )}
 
             <RecordTable
+              paginationKey={`${selectedListId}:${recordSearch}:${statusFilter}`}
               title={viewingAllLists ? "VIP records across all lists" : "VIP records"}
               records={viewingAllLists ? filteredAllListRecords : filteredCurrentRecords}
               loading={viewingAllLists

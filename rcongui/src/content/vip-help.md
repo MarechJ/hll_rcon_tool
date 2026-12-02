@@ -48,6 +48,10 @@ VIP. Both produce an indefinite record if no expiration is supplied. Changing
 that setting does not change existing dates. **Move to another list** creates a new active destination
 record using that list’s duration, replacing the source record and its expiration.
 
+VIP Lists uses numbered pages and a page-size selector. The header checkbox
+selects only the current page; selected records on other pages are retained for
+bulk actions. Changing the list or filters returns to the first page.
+
 ## Reading Gameserver Status
 
 Every row is a VIP reported by that server. **Managed** means an active applicable

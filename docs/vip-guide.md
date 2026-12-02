@@ -108,6 +108,12 @@ When adding a record, search by name or player ID and select a database result t
 fill both fields. Known names are displayed when editing. A fallback name is
 used only when CRCON has no saved player alias.
 
+The lists panel stays on the left on desktop and above the records on small
+screens. Records use the same numbered pagination and page-size choices as the
+blacklist page (50 per page initially). Sorting applies before pagination. The
+header checkbox selects the current page; selection is kept across pages for
+bulk operations. List and filter changes return to the first page.
+
 ## What the labels mean
 
 - **Active:** this list record can grant VIP on its assigned servers. It does not
