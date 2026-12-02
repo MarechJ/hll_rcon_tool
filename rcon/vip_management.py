@@ -11,6 +11,7 @@ from sqlalchemy import select, text
 from rcon.models import PlayerID, VipList, VipListRecord, get_session_maker
 from rcon.types import GameEnum
 from rcon.vip import (
+    _ensure_editable,
     _get_or_create_import_player,
     _merge_vip_server_masks,
     _normalize_server_number,
@@ -347,4 +348,104 @@ def manage_player_vips(
         }
     if apply and masks:
         _notify_vip_sync(_merge_vip_server_masks(*masks))
+    return result
+
+
+class ExpectedVipRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    record_id: int = Field(strict=True, ge=1)
+    active: bool = Field(strict=True)
+    expires_at: AwareDatetime | None
+
+
+class AdjustVipRecordsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    vip_list_id: int = Field(strict=True, ge=1)
+    delta_seconds: int = Field(strict=True, ge=-315360000, le=315360000)
+    expected_records: list[ExpectedVipRecord] = Field(min_length=1, max_length=500)
+
+    @model_validator(mode="after")
+    def validate_adjustment(self):
+        if self.delta_seconds == 0:
+            raise ValueError("Select a non-zero duration")
+        ids = [record.record_id for record in self.expected_records]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Duplicate record IDs are not allowed")
+        return self
+
+
+def adjust_vip_list_records(request: dict) -> dict:
+    """Atomically adjust only the finite active records reviewed in one list."""
+    req = AdjustVipRecordsRequest.model_validate(request)
+    expected = {item.record_id: item for item in req.expected_records}
+    now = datetime.now(UTC)
+    with get_session_maker().begin() as sess:
+        listing = sess.scalar(
+            select(VipList).where(VipList.id == req.vip_list_id).with_for_update()
+        )
+        if listing is None:
+            raise ValueError("VIP list no longer exists")
+        _ensure_editable(listing)
+        # Serialize flag reconciliation for a player across different lists,
+        # using the same list → player → membership order as Seed VIP rewards.
+        player_ids = select(VipListRecord.player_id_id).where(
+            VipListRecord.id.in_(expected), VipListRecord.vip_list_id == listing.id
+        )
+        list(
+            sess.scalars(
+                select(PlayerID)
+                .where(PlayerID.id.in_(player_ids))
+                .order_by(PlayerID.id)
+                .with_for_update()
+            )
+        )
+        records = list(
+            sess.scalars(
+                select(VipListRecord)
+                .where(VipListRecord.id.in_(expected))
+                .where(VipListRecord.vip_list_id == listing.id)
+                .order_by(VipListRecord.id)
+                .with_for_update()
+            )
+        )
+        if len(records) != len(expected) or any(
+            record.vip_list_id != listing.id
+            or record.active != expected[record.id].active
+            or record.expires_at != expected[record.id].expires_at
+            for record in records
+        ):
+            raise ValueError(
+                "Selected VIP records changed. Close the dialog and review a fresh selection."
+            )
+        changed = []
+        skipped = []
+        for record in records:
+            if not record.active:
+                reason = "Inactive membership preserved"
+            elif record.expires_at is None:
+                reason = "Indefinite membership preserved"
+            elif req.delta_seconds < 0 and record.expires_at <= now:
+                reason = "Already expired"
+            else:
+                delta = timedelta(seconds=req.delta_seconds)
+                record.expires_at = (
+                    max(now, record.expires_at) + delta
+                    if req.delta_seconds > 0
+                    else max(now, record.expires_at + delta)
+                )
+                changed.append(record)
+                continue
+            skipped.append({"record_id": record.id, "reason": reason})
+        if changed:
+            reconcile_vip_list_flags(sess, {record.player_id_id for record in changed})
+        result = {
+            "updated": len(changed),
+            "skipped": skipped,
+            "records": [record.to_dict() for record in changed],
+        }
+        server_mask = listing.servers
+    if changed:
+        _notify_vip_sync(server_mask)
     return result

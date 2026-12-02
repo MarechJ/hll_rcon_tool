@@ -699,6 +699,10 @@ ENDPOINT_PERMISSIONS: dict[Callable, list[str] | set[str] | str] = {
     rcon_api.get_all_vip_records: "api.can_view_vip_lists",
     rcon_api.preview_manage_player_vips: "api.can_view_vip_lists",
     rcon_api.manage_player_vips: "api.can_view_vip_lists",
+    rcon_api.adjust_vip_list_records: [
+        "api.can_view_vip_lists",
+        "api.can_change_vip_list_records",
+    ],
     rcon_api.preview_vip_list_import: "api.can_change_vip_list_records",
     rcon_api.preview_gameserver_vip_import: [
         "api.can_view_vip_ids",
@@ -1020,6 +1024,7 @@ RCON_ENDPOINT_HTTP_METHODS: dict[Callable, list[str]] = {
     rcon_api.get_all_vip_records: ["GET"],
     rcon_api.preview_manage_player_vips: ["POST"],
     rcon_api.manage_player_vips: ["POST"],
+    rcon_api.adjust_vip_list_records: ["POST"],
     rcon_api.get_vip_list_records: ["GET"],
     rcon_api.preview_vip_list_import: ["POST"],
     rcon_api.preview_gameserver_vip_import: ["POST"],

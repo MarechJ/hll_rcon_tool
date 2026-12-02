@@ -337,3 +337,172 @@ def test_request_rejects_unsafe_inputs(override):
             }
             | override
         )
+
+
+def _reviewed_adjustment(lists, records, labels, delta=86400):
+    return {
+        "vip_list_id": lists[0]["id"],
+        "delta_seconds": delta,
+        "expected_records": [
+            {
+                "record_id": records[label][0],
+                "active": records[label][2],
+                "expires_at": records[label][1],
+            }
+            for label in labels
+        ],
+    }
+
+
+@pytest.mark.parametrize("delta", [86400, -86400, -30 * 86400])
+def test_selected_record_time_adjustment_is_scoped_and_preserves_metadata(batch, delta):
+    from rcon.vip_management import adjust_vip_list_records
+
+    _call, _pids, lists, records, now, notices = batch
+    result = adjust_vip_list_records(
+        _reviewed_adjustment(lists, records, ["first", "inactive", "permanent"], delta)
+    )
+    assert result["updated"] == 1 and len(result["skipped"]) == 2
+    with enter_session() as s:
+        record = s.get(VipListRecord, records["first"][0])
+        if delta == -30 * 86400:
+            assert now <= record.expires_at <= datetime.now(UTC)
+        else:
+            assert record.expires_at == records["first"][1] + timedelta(seconds=delta)
+        assert record.notes == "Keep first" and record.admin_name == "Original"
+        for label in [
+            "second",
+            "indefinite",
+            "inactive",
+            "permanent",
+            "partner",
+            "expired",
+        ]:
+            r = s.get(VipListRecord, records[label][0])
+            assert (r.expires_at, r.active) == records[label][1:]
+    assert len(notices) == 1
+
+
+@pytest.mark.parametrize("change", ["expires", "active", "list", "deleted"])
+def test_selected_record_adjustment_rejects_stale_review_atomically(batch, change):
+    from rcon.vip_management import adjust_vip_list_records
+
+    _call, _pids, lists, records, _now, notices = batch
+    args = _reviewed_adjustment(lists, records, ["first", "inactive"])
+    with enter_session() as s:
+        record = s.get(VipListRecord, records["inactive"][0])
+        if change == "expires":
+            record.expires_at += timedelta(days=1)
+        elif change == "active":
+            record.active = True
+        elif change == "list":
+            record.vip_list_id = lists[1]["id"]
+        else:
+            s.delete(record)
+    with pytest.raises(ValueError, match="fresh selection"):
+        adjust_vip_list_records(args)
+    with enter_session() as s:
+        assert (
+            s.get(VipListRecord, records["first"][0]).expires_at == records["first"][1]
+        )
+    assert not notices
+
+
+def test_selected_record_adjustment_rejects_partner_and_noop_does_not_notify(batch):
+    from rcon.commands import HLLCommandFailedError
+    from rcon.vip_management import adjust_vip_list_records
+
+    _call, _pids, lists, records, _now, notices = batch
+    result = adjust_vip_list_records(
+        _reviewed_adjustment(lists, records, ["inactive", "permanent"])
+    )
+    assert result["updated"] == 0 and len(result["skipped"]) == 2 and not notices
+    args = _reviewed_adjustment(lists, records, ["partner"])
+    args["vip_list_id"] = lists[3]["id"]
+    with pytest.raises(HLLCommandFailedError, match="read-only"):
+        adjust_vip_list_records(args)
+
+
+@pytest.mark.parametrize("delta", [0, True, "86400", 315360001])
+def test_selected_adjustment_requires_a_strict_bounded_nonzero_duration(delta):
+    from rcon.vip_management import AdjustVipRecordsRequest
+
+    with pytest.raises(ValidationError):
+        AdjustVipRecordsRequest.model_validate(
+            {
+                "vip_list_id": 1,
+                "delta_seconds": delta,
+                "expected_records": [
+                    {"record_id": 1, "active": True, "expires_at": None}
+                ],
+            }
+        )
+
+
+@pytest.mark.parametrize("delta", [86400, -86400])
+def test_selected_expired_record_extends_from_now_or_is_skipped(batch, delta):
+    from rcon.vip_management import adjust_vip_list_records
+
+    _call, _pids, lists, records, now, notices = batch
+    args = _reviewed_adjustment(lists, records, ["expired"], delta)
+    args["vip_list_id"] = lists[1]["id"]
+    result = adjust_vip_list_records(args)
+    with enter_session() as s:
+        record = s.get(VipListRecord, records["expired"][0])
+        if delta > 0:
+            assert result["updated"] == 1
+            assert (
+                now + timedelta(days=1)
+                <= record.expires_at
+                <= datetime.now(UTC) + timedelta(days=1)
+            )
+        else:
+            assert result["updated"] == 0 and not notices
+            assert record.expires_at == records["expired"][1]
+
+
+def test_concurrent_adjustments_reconcile_shared_flags_after_both_expire(batch):
+    from rcon.vip import reconcile_vip_list_flags
+    from rcon.vip_management import adjust_vip_list_records
+
+    _call, pids, lists, _records, now, _notices = batch
+    requests = []
+    with enter_session() as s:
+        player_pk = s.scalar(select(PlayerID.id).where(PlayerID.player_id == pids[4]))
+        for listing in lists[:2]:
+            s.get(VipList, listing["id"]).flags = ["🎖️"]
+            record = VipListRecord(
+                player_id_id=player_pk,
+                vip_list_id=listing["id"],
+                active=True,
+                expires_at=now + timedelta(hours=1),
+                admin_name="Original",
+            )
+            s.add(record)
+            s.flush()
+            requests.append(
+                {
+                    "vip_list_id": listing["id"],
+                    "delta_seconds": -7200,
+                    "expected_records": [
+                        {
+                            "record_id": record.id,
+                            "active": True,
+                            "expires_at": record.expires_at,
+                        }
+                    ],
+                }
+            )
+        reconcile_vip_list_flags(s, {player_pk})
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(adjust_vip_list_records, requests))
+    assert sum(result["updated"] for result in results) == 2
+    with enter_session() as s:
+        assert (
+            s.scalar(
+                select(PlayerFlag).where(
+                    PlayerFlag.player_id_id == player_pk, PlayerFlag.flag == "🎖️"
+                )
+            )
+            is None
+        )

@@ -230,6 +230,7 @@ const SHARED_Commands = {
   DELETE_VIP_LIST_RECORD: (params) => requestFactory({ method: "POST", cmd: "delete_vip_list_record", ...params }),
   DELETE_PENDING_VIP_RECORD: (params) => requestFactory({ method: "POST", cmd: "delete_pending_vip_record", ...params }),
   EDIT_VIP_LIST_RECORDS: (params) => requestFactory({ method: "POST", cmd: "edit_vip_list_records", ...params }),
+  ADJUST_VIP_LIST_RECORDS: (params) => requestFactory({ method: "POST", cmd: "adjust_vip_list_records", ...params }),
   MOVE_VIP_LIST_RECORD: async (params) => (await requestFactory({ method: "POST", cmd: "move_vip_list_record", ...params })).result,
   MOVE_VIP_LIST_RECORDS: async (params) => (await requestFactory({ method: "POST", cmd: "move_vip_list_records", ...params })).result,
   DELETE_VIP_LIST_RECORDS: (params) => requestFactory({ method: "POST", cmd: "delete_vip_list_records", ...params }),

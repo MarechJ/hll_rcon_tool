@@ -722,6 +722,12 @@ class RconAPI(Rcon):
             admin_name=admin_name,
         )
 
+    def adjust_vip_list_records(self, request: dict) -> dict:
+        """Extend or shorten reviewed records in one VIP list."""
+        from rcon.vip_management import adjust_vip_list_records
+
+        return adjust_vip_list_records(request)
+
     def get_all_vip_records(self) -> list[VipListRecordType]:
         """Return all VIP list records across all configured lists."""
         with enter_session() as sess:

@@ -28,6 +28,8 @@ const ACTION_LABELS = {
   activate: "Activate records",
   deactivate: "Deactivate records",
   expiration: "Set expiration",
+  extend: "Extend VIP",
+  shorten: "Shorten VIP",
   never: "Remove expiration",
   description: "Replace manual player name",
   notes: "Replace notes",
@@ -55,6 +57,10 @@ export default function VipListBulkDialog({
   const [textValue, setTextValue] = useState("");
   const [targetListId, setTargetListId] = useState("");
   const [expiresAt, setExpiresAt] = useState(() => dayjs().add(1, "month"));
+  const [duration, setDuration] = useState("1");
+  const [durationUnit, setDurationUnit] = useState("days");
+  const [reviewTime, setReviewTime] = useState(() => dayjs());
+  const [reviewedRecords, setReviewedRecords] = useState([]);
 
   useEffect(() => {
     if (!open) return;
@@ -72,6 +78,8 @@ export default function VipListBulkDialog({
     setTextValue("");
     setTargetListId("");
     setExpiresAt(dayjs().add(1, "month"));
+    setDuration("1");
+    setDurationUnit("days");
   }, [canChange, canDelete, canMove, moveOnly, open]);
 
   const safeRecords = Array.isArray(records) ? records : [];
@@ -90,17 +98,51 @@ export default function VipListBulkDialog({
     action === "expiration" && (!expiresAt || !expiresAt.isValid());
   const targetListInvalid =
     action === "move" && !Number.isInteger(targetListId);
+  const adjustingTime = action === "extend" || action === "shorten";
+  const durationSeconds =
+    Number(duration) * { days: 86400, hours: 3600, minutes: 60 }[durationUnit];
+  const durationInvalid =
+    adjustingTime &&
+    (!Number.isSafeInteger(durationSeconds) ||
+      durationSeconds <= 0 ||
+      durationSeconds > 315360000);
+  const adjustmentRecords = step === "review" ? reviewedRecords : safeRecords;
+  const adjustmentPreview = adjustmentRecords.map((record) => {
+    if (!record.is_active)
+      return { record, reason: "Inactive membership preserved" };
+    if (!record.expires_at)
+      return { record, reason: "Indefinite membership preserved" };
+    const previous = dayjs(record.expires_at);
+    if (action === "shorten" && !previous.isAfter(reviewTime))
+      return { record, reason: "Already expired" };
+    const base =
+      action === "extend" && previous.isBefore(reviewTime)
+        ? reviewTime
+        : previous;
+    const proposed = base.add(
+      action === "extend" ? durationSeconds : -durationSeconds,
+      "seconds"
+    );
+    return {
+      record,
+      expiration: proposed.isBefore(reviewTime) ? reviewTime : proposed,
+    };
+  });
+  const adjustedCount = adjustmentPreview.filter(
+    (item) => item.expiration
+  ).length;
 
   const buildOperation = () => {
     const operation = {
-      kind:
-        action === "move"
-          ? "move"
-          : action === "delete"
-          ? "delete"
-          : action.startsWith("export_")
-          ? "export"
-          : "edit",
+      kind: adjustingTime
+        ? "adjust"
+        : action === "move"
+        ? "move"
+        : action === "delete"
+        ? "delete"
+        : action.startsWith("export_")
+        ? "export"
+        : "edit",
       action,
       recordIds,
     };
@@ -111,6 +153,16 @@ export default function VipListBulkDialog({
     if (action === "never") operation.expiresAt = null;
     if (action === "description") operation.description = textValue.trim();
     if (action === "notes") operation.notes = textValue.trim();
+    if (adjustingTime) {
+      operation.vipListId = vipList.id;
+      operation.deltaSeconds =
+        action === "extend" ? durationSeconds : -durationSeconds;
+      operation.expectedRecords = reviewedRecords.map((record) => ({
+        record_id: record.id,
+        active: record.is_active,
+        expires_at: record.expires_at ?? null,
+      }));
+    }
     if (action === "move") {
       operation.vipListId = targetListId;
       operation.expectedExpirationSeconds =
@@ -124,6 +176,18 @@ export default function VipListBulkDialog({
   };
 
   const operationSummary = () => {
+    if (adjustingTime)
+      return `${
+        action === "extend" ? "Add" : "Subtract"
+      } ${duration} ${durationUnit} ${
+        action === "extend" ? "to" : "from"
+      } each active finite record’s own expiration in this list. ${
+        action === "extend"
+          ? "Expired active records start from now."
+          : "Dates reaching now expire immediately."
+      } Inactive and indefinite records stay unchanged. ${adjustedCount} change(s), ${
+        safeRecords.length - adjustedCount
+      } skipped.`;
     if (action === "activate") return "Status will be set to active.";
     if (action === "deactivate") return "Status will be set to inactive.";
     if (action === "expiration") {
@@ -221,6 +285,10 @@ export default function VipListBulkDialog({
                   {canChange && (
                     <MenuItem value="expiration">Set expiration</MenuItem>
                   )}
+                  {canChange && <MenuItem value="extend">Extend VIP</MenuItem>}
+                  {canChange && (
+                    <MenuItem value="shorten">Shorten VIP</MenuItem>
+                  )}
                   {canChange && (
                     <MenuItem value="never">Remove expiration</MenuItem>
                   )}
@@ -275,6 +343,50 @@ export default function VipListBulkDialog({
                 {!availableTargetLists.length &&
                   " Create another owned list before moving records."}
               </Alert>
+            )}
+
+            {adjustingTime && (
+              <>
+                <Stack direction="row" spacing={1}>
+                  <TextField
+                    label="Time"
+                    type="number"
+                    value={duration}
+                    onChange={(event) => setDuration(event.target.value)}
+                    disabled={loading}
+                    fullWidth
+                    inputProps={{ min: 0.01, step: "any" }}
+                    error={durationInvalid}
+                    helperText={
+                      durationInvalid
+                        ? "Enter a positive duration (up to 10 years)."
+                        : undefined
+                    }
+                  />
+                  <FormControl sx={{ minWidth: 120 }}>
+                    <InputLabel id="vip-bulk-unit-label">Unit</InputLabel>
+                    <Select
+                      labelId="vip-bulk-unit-label"
+                      label="Unit"
+                      value={durationUnit}
+                      onChange={(event) => setDurationUnit(event.target.value)}
+                      disabled={loading}
+                    >
+                      {["days", "hours", "minutes"].map((unit) => (
+                        <MenuItem value={unit} key={unit}>
+                          {unit}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Stack>
+                <Alert severity="info">{operationSummary()}</Alert>
+                {safeRecords.length > 500 && (
+                  <Alert severity="warning">
+                    Select at most 500 records to adjust at once.
+                  </Alert>
+                )}
+              </>
             )}
 
             {action === "expiration" && (
@@ -355,24 +467,38 @@ export default function VipListBulkDialog({
                 Affected records
               </Typography>
               <List dense sx={{ maxHeight: 260, overflow: "auto" }}>
-                {safeRecords.map((record) => (
-                  <ListItem key={record.id} divider>
-                    <ListItemText
-                      primary={
-                        record.player_name ||
-                        record.description ||
-                        `VIP record #${record.id}`
-                      }
-                      secondary={`${record.player_id} · Record #${record.id}`}
-                      secondaryTypographyProps={{
-                        sx: {
-                          fontFamily: "monospace",
-                          overflowWrap: "anywhere",
-                        },
-                      }}
-                    />
-                  </ListItem>
-                ))}
+                {(adjustingTime ? reviewedRecords : safeRecords).map(
+                  (record) => (
+                    <ListItem key={record.id} divider>
+                      <ListItemText
+                        primary={
+                          record.player_name ||
+                          record.description ||
+                          `VIP record #${record.id}`
+                        }
+                        secondary={`${record.player_id} · Record #${record.id}`}
+                        secondaryTypographyProps={{
+                          sx: {
+                            fontFamily: "monospace",
+                            overflowWrap: "anywhere",
+                          },
+                        }}
+                      />
+                      {adjustingTime && (
+                        <Typography variant="body2" sx={{ ml: 1 }}>
+                          {adjustmentPreview.find(
+                            (item) => item.record.id === record.id
+                          )?.reason ||
+                            `${dayjs(record.expires_at).format(
+                              "YYYY-MM-DD HH:mm"
+                            )} → ${adjustmentPreview
+                              .find((item) => item.record.id === record.id)
+                              ?.expiration?.format("YYYY-MM-DD HH:mm")}`}
+                        </Typography>
+                      )}
+                    </ListItem>
+                  )
+                )}
               </List>
             </Paper>
 
@@ -399,11 +525,18 @@ export default function VipListBulkDialog({
         {step === "configure" ? (
           <Button
             variant="contained"
-            onClick={() => setStep("review")}
+            onClick={() => {
+              setReviewedRecords(safeRecords.map((record) => ({ ...record })));
+              setReviewTime(dayjs());
+              setStep("review");
+            }}
             disabled={
               loading ||
               safeRecords.length === 0 ||
               expirationInvalid ||
+              durationInvalid ||
+              (adjustingTime &&
+                (safeRecords.length > 500 || adjustedCount === 0)) ||
               targetListInvalid ||
               (action === "move" && !canMove)
             }
@@ -415,7 +548,11 @@ export default function VipListBulkDialog({
             color={action === "delete" ? "error" : "primary"}
             variant="contained"
             onClick={handleConfirm}
-            disabled={loading || (action === "move" && !canMove)}
+            disabled={
+              loading ||
+              (action === "move" && !canMove) ||
+              (adjustingTime && (!canChange || adjustedCount === 0))
+            }
           >
             {action === "delete"
               ? "Confirm permanent deletion"

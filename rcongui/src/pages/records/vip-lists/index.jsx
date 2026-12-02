@@ -546,7 +546,7 @@ export default function VipListsPage() {
     serverStatus?.short_name,
   ]);
   const [selectedListId, setSelectedListId] = useState(null);
-  const [importActionsElement, setImportActionsElement] = useState(null);
+  const [importSyncRequest, setImportSyncRequest] = useState(null);
   const [listSort, setListSort] = useState("name");
   const [listDialog, setListDialog] = useState(null);
   const [listMenu, setListMenu] = useState(null);
@@ -753,6 +753,15 @@ export default function VipListsPage() {
     onError: mutationError,
   });
 
+  const adjustRecords = useMutation({
+    ...vipListMutationOptions.adjustRecords,
+    onSuccess: async (result) => {
+      toast.success(`Updated ${result.updated} VIP record(s); ${result.skipped.length} skipped.`);
+      await Promise.all([vipListQueryKeys.playerRecords, vipQueryKeys.list, vipQueryKeys.syncPlan, ["player"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+    },
+    onError: mutationError,
+  });
+
   const moveRecordMutation = useMutation({
     ...vipListMutationOptions.moveRecords,
     onSuccess: async (result) => {
@@ -860,7 +869,9 @@ export default function VipListsPage() {
       return;
     }
 
-    if (operation.kind === "move") {
+    if (operation.kind === "adjust") {
+      await adjustRecords.mutateAsync(operation);
+    } else if (operation.kind === "move") {
       await moveRecordMutation.mutateAsync(operation);
     } else if (operation.kind === "delete") {
       await bulkDeleteRecords.mutateAsync(operation.recordIds);
@@ -926,6 +937,7 @@ export default function VipListsPage() {
     deleteRecord.isPending ||
     deletePendingRecord.isPending ||
     bulkEditRecords.isPending ||
+    adjustRecords.isPending ||
     moveRecordMutation.isPending ||
     bulkDeleteRecords.isPending;
   const mutationPending = listMutationPending || recordMutationPending || applyExpirationPending;
@@ -1105,10 +1117,6 @@ export default function VipListsPage() {
   }, [selectedListId]);
 
   const selectedListIsDefault = selectedList?.id === defaultList?.id;
-  const selectedListAppliesToCurrentServer =
-    !Number.isInteger(serverNumber) ||
-    selectedList?.servers === null ||
-    selectedList?.servers?.includes(serverNumber);
   const serverLabel = Number.isInteger(serverNumber)
     ? `server #${serverNumber}`
     : "the current server";
@@ -1344,6 +1352,30 @@ export default function VipListsPage() {
                   Export list
                 </MenuItem>
               )}
+              {canChangeRecords && listMenu?.vipList && !listMenu.vipList.is_imported && (
+                <MenuItem disabled={listMenu.vipList.default_expiration_seconds === null || applyExpirationPending || (listMenu.vipList.id === selectedListId && (activeLoading || inactiveLoading || activeRecords.length + inactiveRecords.length === 0))} onClick={() => {
+                  const vipList = listMenu.vipList;
+                  setListMenu(null);
+                  setSelectedListId(vipList.id);
+                  setConfirmation({ kind: "apply-expiration", item: vipList, includeExpired: true, includeInactive: true });
+                }}>Apply duration to existing</MenuItem>
+              )}
+              {canChangeLists && listMenu?.vipList && !listMenu.vipList.is_imported && (
+                <MenuItem disabled={listMenu.vipList.id !== defaultList?.id && Number.isInteger(serverNumber) && listMenu.vipList.servers !== null && !listMenu.vipList.servers?.includes(serverNumber)} onClick={() => {
+                  const vipList = listMenu.vipList;
+                  setListMenu(null);
+                  setConfirmation({ kind: vipList.id === defaultList?.id ? "clear-default" : "set-default", item: vipList, serverNumber });
+                }}>
+                  {listMenu.vipList.id === defaultList?.id ? <StarIcon fontSize="small" sx={{ mr: 1 }} /> : <StarBorderIcon fontSize="small" sx={{ mr: 1 }} />}
+                  {listMenu.vipList.id === defaultList?.id ? "Remove default" : "Set as default"}
+                </MenuItem>
+              )}
+              {canManageShares && listMenu?.vipList && !listMenu.vipList.is_imported && (
+                <MenuItem onClick={() => { const vipList = listMenu.vipList; setListMenu(null); setShareOnlyList(vipList); }}><ShareIcon fontSize="small" sx={{ mr: 1 }} />Manage sharing</MenuItem>
+              )}
+              {canManageImports && listMenu?.vipList?.is_imported && (
+                <MenuItem onClick={() => { const vipList = listMenu.vipList; setListMenu(null); setSelectedListId(vipList.id); setImportSyncRequest({ listId: vipList.id, nonce: Date.now() }); }}>Synchronize now</MenuItem>
+              )}
               {canDeleteLists && <MenuItem sx={{ color: "error.main" }} onClick={() => {
                 const vipList = listMenu.vipList;
                 setListMenu(null);
@@ -1427,61 +1459,6 @@ export default function VipListsPage() {
                     </Stack>
                   </Box>
                   <Stack direction="row" alignItems="center" justifyContent={{ xs: "flex-start", lg: "flex-end" }} flexWrap="wrap" gap={1}>
-                  {canChangeRecords && !selectedList.is_imported && (
-                    <Button
-                      disabled={selectedList.default_expiration_seconds === null || activeLoading || inactiveLoading ||
-                        (activeRecords.length === 0 &&
-                          inactiveRecords.length === 0)}
-                      onClick={() => setConfirmation({
-                        kind: "apply-expiration",
-                        item: selectedList,
-                        includeExpired: true,
-                        includeInactive: true,
-                      })}
-                    >
-                      Apply duration to existing
-                    </Button>
-                  )}
-                  {canChangeLists && !selectedList.is_imported &&
-                    (selectedListIsDefault ? (
-                      <Button
-                        color="warning"
-                        startIcon={<StarIcon />}
-                        onClick={() =>
-                          setConfirmation({
-                            kind: "clear-default",
-                            item: selectedList,
-                            serverNumber,
-                          })
-                        }
-                      >
-                        Remove default
-                      </Button>
-                    ) : (
-                      <Tooltip
-                        title={
-                          selectedListAppliesToCurrentServer
-                            ? `Use this list for new VIP records on ${serverLabel}`
-                            : `This list does not apply to ${serverLabel}`
-                        }
-                      >
-                        <span>
-                          <Button
-                            startIcon={<StarBorderIcon />}
-                            disabled={!selectedListAppliesToCurrentServer}
-                            onClick={() =>
-                              setConfirmation({
-                                kind: "set-default",
-                                item: selectedList,
-                                serverNumber,
-                              })
-                            }
-                          >
-                            Set as default
-                          </Button>
-                        </span>
-                      </Tooltip>
-                    ))}
                   {canAddRecords && !selectedList.is_imported && (
                     <Button
                       variant="contained"
@@ -1491,14 +1468,12 @@ export default function VipListsPage() {
                       Add record
                     </Button>
                   )}
-                  {canManageShares && !canChangeLists && !selectedList.is_imported && (
-                    <Button startIcon={<ShareIcon />} onClick={() => setShareOnlyList(selectedList)}>
-                      Manage sharing
-                    </Button>
-                  )}
-                  {selectedList.is_imported && canManageImports && (
-                    <Box ref={setImportActionsElement} sx={{ display: "flex", alignItems: "center", gap: 1 }} />
-                  )}
+                  <IconButton
+                    aria-label={`Options for ${selectedList.name}`}
+                    onClick={(event) => setListMenu({ anchor: event.currentTarget, vipList: selectedList })}
+                  >
+                    <MoreVertIcon />
+                  </IconButton>
                   </Stack>
                 </Stack>
               </Paper>
@@ -1509,7 +1484,9 @@ export default function VipListsPage() {
               list={selectedList}
               servers={serverOptions}
               canManageImports={canManageImports}
-              actionsContainer={importActionsElement}
+              hideActions
+              syncRequest={importSyncRequest?.listId === selectedList.id ? importSyncRequest.nonce : null}
+              onSyncRequestHandled={() => setImportSyncRequest(null)}
               settingsRequest={importSettingsRequest?.listId === selectedList.id ? importSettingsRequest.nonce : null}
               onSynced={() => refreshRecords(selectedList.id)}
             />}
@@ -1631,10 +1608,10 @@ export default function VipListsPage() {
         vipList={selectedList}
         vipLists={lists}
         records={selectedRecords}
-        canChange={canChangeRecords}
+        canChange={canChangeRecords && !selectedList?.is_imported}
         canDelete={canDeleteRecords}
         canMove={canMoveRecords}
-        loading={bulkEditRecords.isPending || bulkDeleteRecords.isPending || moveRecordMutation.isPending}
+        loading={bulkEditRecords.isPending || adjustRecords.isPending || bulkDeleteRecords.isPending || moveRecordMutation.isPending}
         onClose={() => setBulkDialogOpen(false)}
         onSubmit={submitBulkOperation}
       />

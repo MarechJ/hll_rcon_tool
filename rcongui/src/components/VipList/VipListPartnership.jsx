@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -56,7 +56,8 @@ export function ImportPartnerListButton({ onCreated, serverNumber }) {
   </>;
 }
 
-export function VipListPartnership({ list, canManageShares, canManageImports, onSynced, actionsContainer, settingsRequest, servers = {} }) {
+export function VipListPartnership({ list, canManageShares, canManageImports, onSynced, actionsContainer, hideActions = false, syncRequest, onSyncRequestHandled, settingsRequest, servers = {} }) {
+  const handledSyncRequest = useRef(null);
   const queryClient = useQueryClient();
   const theme = useTheme();
   const [name, setName] = useState("");
@@ -144,6 +145,12 @@ export function VipListPartnership({ list, canManageShares, canManageImports, on
   const importActions = <>
     <Button startIcon={<SyncIcon />} onClick={() => sync.mutate()} disabled={sync.isPending}>Synchronize now</Button>
   </>;
+  useEffect(() => {
+    if (!syncRequest || handledSyncRequest.current === syncRequest) return;
+    handledSyncRequest.current = syncRequest;
+    if (list.is_imported && canManageImports && !sync.isPending) sync.mutate();
+    onSyncRequestHandled?.();
+  }, [syncRequest]);
 
   if (list.is_imported && !canManageImports) return <Alert severity="info">This partner list is read-only.</Alert>;
   if (!list.is_imported && !canManageShares) return null;
@@ -156,7 +163,7 @@ export function VipListPartnership({ list, canManageShares, canManageImports, on
       <Typography variant="body2">Last successful sync: {source?.last_success_at ? new Date(source.last_success_at).toLocaleString() : "Never"}</Typography>
       {source?.suspended_at && <Alert severity="error">Partner feed unavailable since {new Date(source.suspended_at).toLocaleString()}. Imported VIPs are inactive until a successful sync.</Alert>}
       <Typography variant="body2">Discord: {source?.webhook_configured ? "configured" : "off"}</Typography>
-      {!actionsContainer && <Box>{importActions}</Box>}
+      {!actionsContainer && !hideActions && <Box>{importActions}</Box>}
     </Stack> : <Stack spacing={1}>
       <Typography variant="h6">Share this list</Typography>
       <Typography variant="body2">Each partner gets a separate, read-only key. The key is displayed once.</Typography>

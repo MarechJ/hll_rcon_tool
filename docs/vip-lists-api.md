@@ -557,6 +557,42 @@ Preview and apply require `api.can_view_vip_lists`. Add also requires
 `api.can_change_vip_list_records`. Extend with `create_missing: true` additionally
 requires add permission. Authenticated usernames supply new-record attribution.
 
+### Adjusting selected VIP list records
+
+The VIP list header keeps **Add record** visible and groups other actions in its
+options menu. The same list actions are also available from the sidebar menu.
+
+**Bulk actions → Extend VIP / Shorten VIP** adjusts only the selected records in
+that list, with a duration in days, hours, or minutes. Review shows each proposed
+expiration and explains skips. Indefinite and inactive records are preserved.
+Extend starts expired active records from now; Shorten expires a record immediately
+when the duration consumes its remaining time and skips already expired records.
+No memberships are created or moved, and records in other lists stay unchanged.
+
+`POST /api/adjust_vip_list_records` requires `api.can_view_vip_lists` and
+`api.can_change_vip_list_records`:
+
+```json
+{
+  "request": {
+    "vip_list_id": 3,
+    "delta_seconds": 259200,
+    "expected_records": [
+      {"record_id": 42, "active": true, "expires_at": "2030-06-30T12:00:00Z"}
+    ]
+  }
+}
+```
+
+Positive `delta_seconds` extends; negative shortens. It must be a nonzero JSON
+integer bounded to ten years in either direction. Select 1–500 unique records.
+Every selected record must still belong to `vip_list_id` and match its reviewed
+active state and expiration (`null` means indefinite). Missing, moved, or changed
+records reject the entire batch, requiring a fresh selection. Partner lists are
+read-only. Returns `updated`, `skipped` (record IDs and reasons), and changed
+`records`. Existing metadata is retained, flags are reconciled, and synchronization
+is requested after the transaction commits.
+
 ### Extending existing VIP time with Seed VIP rewards
 
 In **Settings → Others → Seeder VIP Reward**, enable **Extend existing finite VIP time**

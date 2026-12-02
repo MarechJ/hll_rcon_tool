@@ -112,6 +112,25 @@ export const vipListQueryOptions = {
 };
 
 export const vipListMutationOptions = {
+  adjustRecords: {
+    mutationFn: ({ vipListId, deltaSeconds, expectedRecords }) =>
+      cmd
+        .ADJUST_VIP_LIST_RECORDS({
+          payload: {
+            request: {
+              vip_list_id: vipListId,
+              delta_seconds: deltaSeconds,
+              expected_records: expectedRecords,
+            },
+          },
+          throwRouteError: false,
+        })
+        .then((response) => {
+          if (response.failed)
+            throw new Error(response.error || "Could not adjust VIP records.");
+          return response.result;
+        }),
+  },
   createList: {
     mutationFn: (data) =>
       cmd.CREATE_VIP_LIST({
