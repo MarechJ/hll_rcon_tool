@@ -30,8 +30,8 @@ const ACTION_LABELS = {
   expiration: "Set expiration",
   extend: "Extend VIP",
   shorten: "Shorten VIP",
-  never: "Remove expiration",
-  description: "Replace manual player name",
+  never: "Never expires",
+  description: "Replace fallback name",
   notes: "Replace notes",
   move: "Move to another list",
   export_csv: "Export as CSV",
@@ -195,7 +195,8 @@ export default function VipListBulkDialog({
         "YYYY-MM-DD HH:mm"
       )}.`;
     }
-    if (action === "never") return "Expiration will be removed.";
+    if (action === "never")
+      return "Selected records will never expire. Activation states stay unchanged.";
     if (action === "description") {
       return textValue.trim()
         ? `Description will be replaced with “${textValue.trim()}”.`
@@ -290,11 +291,11 @@ export default function VipListBulkDialog({
                     <MenuItem value="shorten">Shorten VIP</MenuItem>
                   )}
                   {canChange && (
-                    <MenuItem value="never">Remove expiration</MenuItem>
+                    <MenuItem value="never">Never expires</MenuItem>
                   )}
                   {canChange && canEditDescriptions && (
                     <MenuItem value="description">
-                      Replace manual player name
+                      Replace fallback name
                     </MenuItem>
                   )}
                   {canMove && availableTargetLists.length > 0 && (

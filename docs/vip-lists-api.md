@@ -524,15 +524,21 @@ can include players with no memberships, several memberships, or different lists
 | --- | --- |
 | Add | Add a missing membership in the selected owned list. The server's default list is preselected. Use the list's default duration, a custom duration from entry, a future expiration date, or indefinite VIP. Existing memberships in that list are preserved, including inactive and expired records. |
 | Edit → Extend | Add the entered duration to each active finite membership's own expiration, across **all owned lists on all servers**. Expired active records start from now. |
+| Edit → Never expires | Remove expiration from active owned memberships, including expired records. Inactive and partner records stay unchanged; no memberships are created. |
 | Edit → Shorten | Subtract the duration from every active finite membership. Dates reaching now expire immediately. Already expired records stay unchanged. No membership is created. |
 | Create VIP for players without active VIP | During Extend, grant the entered duration in the selected fallback list when the player has no active VIP and no finite membership was extended. An inactive finite fallback record is reactivated; its notes are retained. An indefinite fallback record is never converted to finite VIP. |
 
-Indefinite and partner memberships are never adjusted by Edit. Other inactive
+Existing indefinite and partner memberships are never adjusted by Edit. Other inactive
 memberships stay unchanged. Add applies destination flags to new memberships;
 time adjustments preserve existing notes, names, and attribution. Only recorded
 VIP memberships are managed; gameserver-only VIPs can first be imported from
 **Gameserver Status**. Unresolved or ambiguous HLLV identities are skipped with
 an explanation rather than creating a record for an uncertain identity.
+
+Manage VIP also accepts `operation: "indefinite"` with no duration. It removes
+expiration from active owned records across all lists, including expired active
+records, while preserving inactive and partner records. It requires change
+permission and never creates missing memberships. Preview confirmation still applies.
 
 The review shows every changed or skipped membership and the before/after dates.
 Applying the batch is atomic. Changes to the reviewed records, identities, or
@@ -558,7 +564,7 @@ duplicates resolved once. Example:
 }
 ```
 
-`operation` is `add`, `extend`, or `shorten`. Omit `vip_list_id` to use the
+`operation` is `add`, `extend`, `shorten`, or `indefinite`. Omit `vip_list_id` to use the
 current server's default for additions or missing-player grants. For Add,
 `expiration_mode` is `default` (the default), `duration`, `date`, or `indefinite`;
 `date` requires timezone-aware `expires_at`, and `duration` requires positive

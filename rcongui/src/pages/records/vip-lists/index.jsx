@@ -81,13 +81,6 @@ const formatExpiration = (expiresAt) => {
   return dayjs(expiresAt).format("YYYY-MM-DD HH:mm");
 };
 
-const formatDuration = (seconds) => {
-  if (seconds === null) return "Never expires";
-  if (seconds % 86400 === 0) return `${seconds / 86400} day(s)`;
-  if (seconds % 3600 === 0) return `${seconds / 3600} hour(s)`;
-  return `${seconds} second(s)`;
-};
-
 const getPlayerIdType = (playerId) => {
   if (/^\d{17}$/.test(playerId)) return "steam64";
   if (/^[0-9a-fA-F]{32}$/.test(playerId)) return "eos";
@@ -662,15 +655,6 @@ export default function VipListsPage() {
     onError: mutationError,
   });
 
-  const applyExpiration = useMutation({
-    ...vipListMutationOptions.applyExpiration,
-    onSuccess: async (response) => {
-      toast.success(`Updated ${response?.result ?? response} VIP record(s).`);
-      await refreshRecords();
-    },
-    onError: mutationError,
-  });
-
   const createRecord = useMutation({
     ...vipListMutationOptions.createRecord,
     onSuccess: async (_result, data) => {
@@ -882,20 +866,6 @@ export default function VipListsPage() {
 
   const confirmAction = async () => {
     const pendingConfirmation = confirmation;
-    if (pendingConfirmation?.kind === "apply-expiration") {
-      try {
-        await applyExpiration.mutateAsync({
-          vipListId: pendingConfirmation.item.id,
-          expectedExpirationSeconds: pendingConfirmation.item.default_expiration_seconds,
-          includeExpired: pendingConfirmation.includeExpired ?? false,
-          includeInactive: pendingConfirmation.includeInactive ?? false,
-        });
-        setConfirmation(null);
-      } catch {
-        // Keep the preview open so the administrator can review the error.
-      }
-      return;
-    }
     setConfirmation(null);
 
     try {
@@ -924,7 +894,6 @@ export default function VipListsPage() {
     setDefaultList.isPending ||
     clearDefaultList.isPending ||
     deleteList.isPending;
-  const applyExpirationPending = applyExpiration.isPending;
   const recordMutationPending =
     createRecord.isPending ||
     editRecord.isPending ||
@@ -934,7 +903,7 @@ export default function VipListsPage() {
     adjustRecords.isPending ||
     moveRecordMutation.isPending ||
     bulkDeleteRecords.isPending;
-  const mutationPending = listMutationPending || recordMutationPending || applyExpirationPending;
+  const mutationPending = listMutationPending || recordMutationPending;
 
   const {
     data: lists = [],
@@ -1119,16 +1088,9 @@ export default function VipListsPage() {
     confirmation?.kind === "list" ||
     confirmation?.kind === "record" ||
     confirmation?.kind === "pending-record";
-  const durationRecordCount = activeRecords.length + inactiveRecords.filter(
-    (record) =>
-      (record.is_active ? confirmation?.includeExpired && record.is_expired :
-        confirmation?.includeInactive && (confirmation?.includeExpired || !record.is_expired))
-  ).length;
   const confirmationTitle =
     confirmation?.kind === "list"
       ? "Delete VIP list?"
-      : confirmation?.kind === "apply-expiration"
-      ? "Apply duration to existing VIPs?"
       : confirmation?.kind === "record"
       ? "Delete VIP record?"
       : confirmation?.kind === "pending-record"
@@ -1147,8 +1109,6 @@ export default function VipListsPage() {
   const confirmationText =
     confirmation?.kind === "list"
       ? `This permanently deletes “${confirmation.item.name}” and all records contained in it. No gameserver synchronization is performed.`
-      : confirmation?.kind === "apply-expiration"
-      ? `${durationRecordCount} record(s) in “${confirmation.item.name}” will ${confirmation.item.default_expiration_seconds === 0 ? "be set to never expire" : `expire ${formatDuration(confirmation.item.default_expiration_seconds)} after confirmation`}. Record activation states remain unchanged. Affected gameservers will be notified.`
       : confirmation?.kind === "record"
       ? `This permanently deletes VIP record #${confirmation?.item?.id}. No gameserver synchronization is performed.`
       : confirmation?.kind === "pending-record"
@@ -1345,14 +1305,6 @@ export default function VipListsPage() {
                   <DownloadIcon fontSize="small" sx={{ mr: 1 }} />
                   Export list
                 </MenuItem>
-              )}
-              {canChangeRecords && listMenu?.vipList && !listMenu.vipList.is_imported && (
-                <MenuItem disabled={listMenu.vipList.default_expiration_seconds === null || applyExpirationPending || (listMenu.vipList.id === selectedListId && (activeLoading || inactiveLoading || activeRecords.length + inactiveRecords.length === 0))} onClick={() => {
-                  const vipList = listMenu.vipList;
-                  setListMenu(null);
-                  setSelectedListId(vipList.id);
-                  setConfirmation({ kind: "apply-expiration", item: vipList, includeExpired: true, includeInactive: true });
-                }}>Apply duration to existing</MenuItem>
               )}
               {canChangeLists && listMenu?.vipList && !listMenu.vipList.is_imported && (
                 <MenuItem disabled={listMenu.vipList.id !== defaultList?.id && Number.isInteger(serverNumber) && listMenu.vipList.servers !== null && !listMenu.vipList.servers?.includes(serverNumber)} onClick={() => {
@@ -1692,40 +1644,6 @@ export default function VipListsPage() {
         <DialogTitle>{confirmationTitle}</DialogTitle>
         <DialogContent>
           <DialogContentText>{confirmationText}</DialogContentText>
-          {confirmation?.kind === "apply-expiration" && (
-            <Stack spacing={1} sx={{ mt: 2 }}>
-              <Button
-                variant={confirmation.includeExpired ? "contained" : "outlined"}
-                color="warning"
-                onClick={() => setConfirmation({
-                  ...confirmation,
-                  includeExpired: !confirmation.includeExpired,
-                })}
-              >
-                {confirmation.includeExpired ? "Include expired: yes" : "Include expired: no"}
-              </Button>
-              {confirmation.includeExpired && (
-                <Alert severity="warning">
-                  This also updates expired records.
-                </Alert>
-              )}
-              <Button
-                variant={confirmation.includeInactive ? "contained" : "outlined"}
-                color="warning"
-                onClick={() => setConfirmation({
-                  ...confirmation,
-                  includeInactive: !confirmation.includeInactive,
-                })}
-              >
-                {confirmation.includeInactive ? "Include deactivated: yes" : "Include deactivated: no"}
-              </Button>
-              {confirmation.includeInactive && (
-                <Alert severity="info">
-                  Deactivated records keep their inactive state after the expiration is updated.
-                </Alert>
-              )}
-            </Stack>
-          )}
         </DialogContent>
         <DialogActions>
           <Button
@@ -1738,11 +1656,9 @@ export default function VipListsPage() {
             color={confirmationIsDelete ? "error" : "primary"}
             variant="contained"
             onClick={confirmAction}
-            disabled={mutationPending || (confirmation?.kind === "apply-expiration" && durationRecordCount === 0)}
+            disabled={mutationPending}
           >
-            {confirmation?.kind === "apply-expiration"
-              ? "Apply duration to selected records"
-              : confirmation?.kind === "set-default"
+            {confirmation?.kind === "set-default"
               ? "Set default"
               : confirmation?.kind === "clear-default"
               ? "Remove default"

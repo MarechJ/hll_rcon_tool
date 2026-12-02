@@ -85,9 +85,18 @@ def batch(request, monkeypatch):
     monkeypatch.setattr(module, "_notify_vip_sync", notices.append)
     monkeypatch.setattr("rcon.vip._notify_vip_sync", lambda *_: None)
 
-    def call(operation="extend", apply=False, preview_token=None, **kwargs):
+    def call(
+        operation="extend",
+        apply=False,
+        preview_token=None,
+        duration_seconds=3 * 86400,
+        **kwargs,
+    ):
         payload = dict(
-            player_ids=pids, operation=operation, duration_seconds=3 * 86400, **kwargs
+            player_ids=pids,
+            operation=operation,
+            duration_seconds=duration_seconds,
+            **kwargs,
         )
         return manage_player_vips(
             request=payload,
@@ -506,3 +515,29 @@ def test_concurrent_adjustments_reconcile_shared_flags_after_both_expire(batch):
             )
             is None
         )
+
+
+def test_make_indefinite_preserves_inactive_partner_and_missing_memberships(batch):
+    call, pids, _lists, records, _now, notices = batch
+    preview = call(operation="indefinite", duration_seconds=None)
+    assert preview["changed"] == 3
+    assert not notices
+    result = call(
+        operation="indefinite",
+        duration_seconds=None,
+        apply=True,
+        preview_token=preview["preview_token"],
+    )
+    assert result["changed"] == 3
+    with enter_session() as sess:
+        for label, (record_id, expires_at, active) in records.items():
+            record = sess.get(VipListRecord, record_id)
+            assert record.expires_at == (
+                None if label in {"first", "second", "expired"} else expires_at
+            )
+            assert record.active == active
+            assert record.notes == "Keep " + label
+        assert not sess.scalar(
+            select(VipListRecord).join(PlayerID).where(PlayerID.player_id == pids[4])
+        )
+    assert notices

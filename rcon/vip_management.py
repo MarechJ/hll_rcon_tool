@@ -26,7 +26,7 @@ class ManagePlayerVipsRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     player_ids: list[str] = Field(min_length=1, max_length=500)
-    operation: Literal["add", "extend", "shorten"]
+    operation: Literal["add", "extend", "shorten", "indefinite"]
     vip_list_id: int | None = Field(default=None, strict=True, ge=1)
     duration_seconds: int | None = Field(default=None, strict=True, ge=1, le=315360000)
     expiration_mode: Literal["default", "duration", "date", "indefinite"] = "default"
@@ -38,7 +38,8 @@ class ManagePlayerVipsRequest(BaseModel):
     def validate_time(self):
         self.player_ids = sorted({pid.strip() for pid in self.player_ids})
         if (
-            self.operation != "add" or self.expiration_mode == "duration"
+            self.operation in {"extend", "shorten"}
+            or (self.operation == "add" and self.expiration_mode == "duration")
         ) and self.duration_seconds is None:
             raise ValueError("A positive duration is required")
         if (
@@ -246,6 +247,9 @@ def manage_player_vips(
                     row(record, listing, "skipped", "Indefinite membership preserved")
                 elif req.operation == "shorten" and record.expires_at <= now:
                     row(record, listing, "skipped", "Already expired")
+                elif req.operation == "indefinite":
+                    row(record, listing, "indefinite", "Remove expiration", None)
+                    edited = True
                 else:
                     delta = timedelta(seconds=req.duration_seconds)
                     expiration = (

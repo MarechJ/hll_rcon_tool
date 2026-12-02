@@ -99,11 +99,14 @@ using the destination list’s initial duration and flags. Names and notes are
 retained. The previous expiration is replaced. A destination conflict cancels the
 whole move, so review it before confirming.
 
-**Apply duration to existing**, in the list’s options menu, is a reset: it applies
-that list’s duration from now to existing records, including indefinite records.
-Its confirmation controls whether inactive and expired records are included.
-It does not activate inactive records. Use Extend/Shorten when you want to adjust
-finite expirations while preserving indefinite memberships.
+Use **Never expires** to remove an expiration explicitly. In Manage VIP → Edit,
+it affects active owned memberships across all lists; inactive and partner
+records stay unchanged. In a list's bulk actions it affects the selected records
+and preserves their activation states. Use Add for a player without a membership.
+
+When adding a record, search by name or player ID and select a database result to
+fill both fields. Known names are displayed when editing. A fallback name is
+used only when CRCON has no saved player alias.
 
 ## What the labels mean
 

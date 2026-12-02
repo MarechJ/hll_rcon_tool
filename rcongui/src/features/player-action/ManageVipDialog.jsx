@@ -103,7 +103,8 @@ export default function ManageVipDialog({
   }, [listId, defaultQuery.isSuccess, defaultQuery.data, lists]);
 
   const needsList = tab === "add" || (operation === "extend" && createMissing);
-  const needsDuration = tab === "edit" || expirationMode === "duration";
+  const needsDuration =
+    tab === "edit" ? operation !== "indefinite" : expirationMode === "duration";
   const seconds = Number(amount) * units[unit];
   const validDuration =
     Number(amount) > 0 && Number.isSafeInteger(seconds) && seconds <= 315360000;
@@ -380,11 +381,14 @@ export default function ManageVipDialog({
                     >
                       <MenuItem value="extend">Extend VIP</MenuItem>
                       <MenuItem value="shorten">Shorten VIP</MenuItem>
+                      <MenuItem value="indefinite">Never expires</MenuItem>
                     </Select>
                   </FormControl>
-                  {durationFields}
+                  {needsDuration && durationFields}
                   <Typography variant="body2" color="text.secondary">
-                    {operation === "extend"
+                    {operation === "indefinite"
+                      ? "Removes expiration from active owned memberships, including expired ones. Inactive and partner memberships stay unchanged. Use Add for players without a membership."
+                      : operation === "extend"
                       ? "Adds time to each membership’s own expiration. Expired active memberships start from now."
                       : "Subtracts time from each membership’s own expiration. A date that reaches now expires immediately; already expired memberships stay unchanged."}
                   </Typography>
@@ -436,6 +440,8 @@ export default function ManageVipDialog({
                         ? dateLabel(payload.expires_at)
                         : `${amount} ${unit} from now`
                     }. Existing memberships are preserved.`
+                  : operation === "indefinite"
+                  ? "Set active memberships to never expire across all owned lists on all servers. Inactive and partner memberships are preserved."
                   : `${
                       operation === "extend" ? "Extend" : "Shorten"
                     } by ${amount} ${unit} across all owned lists on all servers. Indefinite and partner memberships are preserved.`}

@@ -33,7 +33,8 @@ VIP until June 30. An indefinite Staff membership keeps VIP after both expire.
 **Manage VIP** works for one player or a mixed bulk selection. **Add** creates
 missing memberships and preserves existing records. **Edit → Extend / Shorten**
 adjusts active finite memberships across all owned lists, including other servers.
-Indefinite and partner memberships are preserved. Extend can create a fallback
+**Edit → Never expires** removes expiration from active owned memberships; inactive
+and partner records stay unchanged. Extend/Shorten preserve indefinite memberships. Extend can create a fallback
 membership for players without active VIP when that option is enabled.
 
 For changes in just one list, select its records and choose **Bulk actions →

@@ -22,6 +22,7 @@ import { DesktopDateTimePicker } from "@mui/x-date-pickers/DesktopDateTimePicker
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import dayjs from "dayjs";
+import PlayerSearchField from "@/components/form/custom/PlayerSearchField";
 import { TimePickerButtons } from "@/components/shared/TimePickerButtons";
 
 const PRESET_TIMES = [
@@ -45,9 +46,8 @@ export default function VipListRecordDialog({
   onSubmit,
 }) {
   const editing = mode === "edit";
-  const hasKnownPlayerName = Boolean(
-    editing && initialValues?.playerName
-  );
+  const [knownPlayerName, setKnownPlayerName] = useState("");
+  const hasKnownPlayerName = Boolean(knownPlayerName);
   const [playerId, setPlayerId] = useState("");
   const [description, setDescription] = useState("");
   const [notes, setNotes] = useState("");
@@ -55,13 +55,18 @@ export default function VipListRecordDialog({
   const [expiresAt, setExpiresAt] = useState(null);
   const [playerIdError, setPlayerIdError] = useState("");
   const [targetListId, setTargetListId] = useState("");
-  const targetDuration = vipLists.find((list) => list.id === targetListId)?.default_expiration_seconds;
+  const targetDuration = vipLists.find(
+    (list) => list.id === targetListId
+  )?.default_expiration_seconds;
 
   useEffect(() => {
     if (!open) return;
 
     setPlayerId(initialValues?.playerId ?? "");
-    setDescription(initialValues?.description ?? "");
+    setDescription(
+      initialValues?.playerName || initialValues?.description || ""
+    );
+    setKnownPlayerName(initialValues?.playerName || "");
     setNotes(initialValues?.notes ?? "");
     setActive(initialValues?.active ?? true);
     setExpiresAt(
@@ -77,9 +82,9 @@ export default function VipListRecordDialog({
 
   useEffect(() => {
     if (!open || editing || !Number.isInteger(targetListId)) return;
-    setExpiresAt(targetDuration
-      ? dayjs().add(targetDuration, "seconds")
-      : null);
+    setExpiresAt(
+      targetDuration ? dayjs().add(targetDuration, "seconds") : null
+    );
   }, [open, editing, targetListId, targetDuration]);
 
   const handleSubmit = async (event) => {
@@ -126,59 +131,89 @@ export default function VipListRecordDialog({
         <Stack spacing={2.5} sx={{ pt: 1 }}>
           <DialogContentText>
             {editing ? `This record is stored in “${vipList?.name}”. ` : ""}
-            No gameserver synchronization is performed by this operation.
+            Changes are saved in CRCON and sent to the servers assigned to this
+            list.
           </DialogContentText>
 
           {!editing && (
             <FormControl fullWidth required>
-              <InputLabel id="vip-record-target-label">Destination VIP list</InputLabel>
+              <InputLabel id="vip-record-target-label">
+                Destination VIP list
+              </InputLabel>
               <Select
                 labelId="vip-record-target-label"
                 label="Destination VIP list"
                 value={targetListId}
-                onChange={(event) => setTargetListId(Number(event.target.value))}
+                onChange={(event) =>
+                  setTargetListId(Number(event.target.value))
+                }
                 disabled={loading}
               >
-                {vipLists.filter((list) => !list.is_imported).map((list) => (
-                  <MenuItem key={list.id} value={list.id}>
-                    {list.name} (ID {list.id})
-                  </MenuItem>
-                ))}
+                {vipLists
+                  .filter((list) => !list.is_imported)
+                  .map((list) => (
+                    <MenuItem key={list.id} value={list.id}>
+                      {list.name} (ID {list.id})
+                    </MenuItem>
+                  ))}
               </Select>
             </FormControl>
           )}
 
-          <TextField
-            required
-            autoFocus={!editing}
-            label="Steam64 or HLLV EOS ID"
-            value={playerId}
-            onChange={(event) => {
-              setPlayerId(event.target.value);
-              setPlayerIdError("");
-            }}
-            disabled={editing || loading}
-            error={Boolean(playerIdError)}
-            helperText={
-              playerIdError ||
-              (editing
-                ? "The player ID of an existing record cannot be changed."
-                : "Steam64: 17 digits · HLLV EOS: 32 hexadecimal characters")
-            }
-            inputProps={{ maxLength: 32 }}
-          />
-
-          <TextField
-            label="Manual player name"
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            disabled={loading || hasKnownPlayerName}
-            helperText={
-              hasKnownPlayerName
-                ? `The player database name “${initialValues.playerName}” is used.`
-                : "Only used when no player name exists in the player database."
-            }
-          />
+          {!editing ? (
+            <PlayerSearchField
+              direction="column"
+              disableAddBtn
+              disabled={editing || loading}
+              nameValue={description}
+              idValue={playerId}
+              onNameInputChange={(value) => {
+                setDescription(value);
+                if (knownPlayerName) setPlayerId("");
+                setKnownPlayerName("");
+              }}
+              onIdInputChange={(value) => {
+                setPlayerId(value);
+                setPlayerIdError("");
+                if (knownPlayerName) setDescription("");
+                setKnownPlayerName("");
+              }}
+              onSelect={(player) => {
+                const name =
+                  player.names?.find((alias) => alias.name?.trim())?.name ||
+                  player.name ||
+                  "";
+                setPlayerId(player.player_id);
+                setDescription(name);
+                setKnownPlayerName(name);
+                setPlayerIdError("");
+              }}
+            />
+          ) : (
+            <Stack spacing={1}>
+              <TextField
+                label="Name"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                disabled={loading || hasKnownPlayerName}
+                helperText={
+                  hasKnownPlayerName
+                    ? "Uses the saved player name."
+                    : "Optional fallback when no saved name exists."
+                }
+              />
+              <TextField label="Player ID" value={playerId} disabled />
+            </Stack>
+          )}
+          <Typography
+            variant="caption"
+            color={playerIdError ? "error" : "text.secondary"}
+          >
+            {playerIdError ||
+              (hasKnownPlayerName
+                ? "Uses the player's saved database name."
+                : "Search by name or ID, or enter an ID and optional fallback name. Steam64: 17 digits · EOS: 32 hexadecimal characters.")}
+          </Typography>
 
           <TextField
             label="Notes"
@@ -210,9 +245,7 @@ export default function VipListRecordDialog({
               </Typography>
 
               {expiresAt === null ? (
-                <Alert severity="info">
-                  This VIP record never expires.
-                </Alert>
+                <Alert severity="info">This VIP record never expires.</Alert>
               ) : (
                 <LocalizationProvider dateAdapter={AdapterDayjs}>
                   <DesktopDateTimePicker
@@ -271,7 +304,11 @@ export default function VipListRecordDialog({
         <Button
           type="submit"
           variant="contained"
-          disabled={loading || (!editing && (playerId.trim() === "" || !Number.isInteger(targetListId)))}
+          disabled={
+            loading ||
+            (!editing &&
+              (playerId.trim() === "" || !Number.isInteger(targetListId)))
+          }
         >
           {editing ? "Save" : "Add record"}
         </Button>
