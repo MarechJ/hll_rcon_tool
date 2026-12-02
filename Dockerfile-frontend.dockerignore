@@ -13,7 +13,6 @@ manage.py
 
 # Docs / repo metadata
 *.md
-!docs/vip-guide.md
 images
 .github
 .gitattributes

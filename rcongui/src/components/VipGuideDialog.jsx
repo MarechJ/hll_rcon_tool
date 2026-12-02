@@ -15,7 +15,7 @@ import {
 } from "@mui/material";
 import ReactMarkdown from "react-markdown";
 import { useRef } from "react";
-import guide from "../../../docs/vip-guide.md?raw";
+import guide from "@/content/vip-help.md?raw";
 
 const topicId = (title) =>
   `vip-guide-topic-${String(title)
@@ -91,11 +91,7 @@ export default function VipGuideDialog({ onClose }) {
               ),
               a: ({ href, children }) => (
                 <Link
-                  href={
-                    href?.endsWith(".md")
-                      ? `https://github.com/MarechJ/hll_rcon_tool/blob/HEAD/docs/${href}`
-                      : href
-                  }
+                  href={href}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
