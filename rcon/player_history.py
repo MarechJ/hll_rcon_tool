@@ -6,7 +6,7 @@ from datetime import UTC
 from functools import cmp_to_key
 
 from dateutil import parser
-from sqlalchemy import func, or_
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, contains_eager, selectinload
 from sqlalchemy.sql.functions import ReturnTypeFromArgs
 
@@ -53,6 +53,23 @@ def player_has_flag(player_dict, flag) -> bool:
 
 def get_player(sess: Session, player_id: str) -> PlayerID | None:
     return sess.query(PlayerID).filter(PlayerID.player_id == player_id).one_or_none()
+
+
+def get_latest_player_names(sess: Session, player_ids: list[str]) -> dict[str, str]:
+    """Resolve saved aliases in one query, independently of VIP membership."""
+    if not player_ids:
+        return {}
+    rows = sess.execute(
+        select(PlayerID.player_id, PlayerName.name)
+        .join(PlayerName, PlayerName.player_id_id == PlayerID.id)
+        .where(PlayerID.player_id.in_(player_ids))
+        .order_by(PlayerName.last_seen.desc().nullslast(), PlayerName.id.desc())
+    )
+    names = {}
+    for player_id, name in rows:
+        if name.strip():
+            names.setdefault(player_id, name)
+    return names
 
 
 def _get_player_legacy_vip_statuses(

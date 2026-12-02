@@ -32,6 +32,13 @@ membership. For a server-only entry (`false`), `vip_expiration: null` means no
 recorded CRCON expiration; it does not establish an indefinite managed grant.
 The server roster itself does not provide expiration dates.
 
+`player_name` contains the latest nonblank saved CRCON alias, or `null` when
+unknown, independently of whether the VIP is managed by a list. The gameserver
+table prefers this alias over `name`, which retains the server's stored VIP
+comment (or its existing fallback). Stored comments can contain old names or
+older `NO NAME IN CRCON` fallback text; that text is not a database lookup result
+or a membership status.
+
 The year-3000 value historically used by `add_vip` as an indefinite-expiration
 sentinel is converted to `null`. Other valid future dates, including dates after
 2030, remain finite.

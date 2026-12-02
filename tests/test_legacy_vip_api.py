@@ -25,7 +25,7 @@ def test_legacy_get_vip_ids_uses_effective_list_expirations(monkeypatch):
         "get_vip_ids",
         lambda self: [
             {"player_id": "player-2", "name": ""},
-            {"player_id": "player-1", "name": ""},
+            {"player_id": "player-1", "name": "NO NAME IN CRCON - Alpha"},
             {"player_id": "unknown", "name": "Charlie"},
         ],
     )
@@ -34,6 +34,14 @@ def test_legacy_get_vip_ids_uses_effective_list_expirations(monkeypatch):
         rcon_module,
         "enter_session",
         lambda: nullcontext(object()),
+    )
+    monkeypatch.setattr(
+        rcon_module,
+        "get_latest_player_names",
+        lambda sess, player_ids: {
+            "player-1": "Alpha from database",
+            "unknown": "Charlie from database",
+        },
     )
     monkeypatch.setattr(
         vip_module,
@@ -60,23 +68,34 @@ def test_legacy_get_vip_ids_uses_effective_list_expirations(monkeypatch):
     assert ctl.get_vip_ids() == [
         {
             "player_id": "player-1",
-            "name": "Alpha from database",
+            "name": "NO NAME IN CRCON - Alpha",
+            "player_name": "Alpha from database",
             "vip_expiration": expiration,
             "vip_managed": True,
         },
         {
             "player_id": "player-2",
             "name": "Bravo from description",
+            "player_name": None,
             "vip_expiration": None,
             "vip_managed": True,
         },
         {
             "player_id": "unknown",
             "name": "Charlie",
+            "player_name": "Charlie from database",
             "vip_expiration": None,
             "vip_managed": False,
         },
     ]
+    # Display aliases must not replace the comments used for synchronization.
+    from rcon.vip_sync_service import read_gameserver_vips
+
+    assert read_gameserver_vips(ctl) == {
+        "player-1": "NO NAME IN CRCON - Alpha",
+        "player-2": "Bravo from description",
+        "unknown": "Charlie",
+    }
     Rcon.get_vip_ids.cache_clear()
 
 

@@ -40,12 +40,16 @@ const vipColumns = [
   },
   {
     id: "name",
-    accessorKey: "name",
-    header: SortableHeader("Player"),
+    accessorFn: (row) => row.player_name || row.name || "",
+    header: SortableHeader(
+      "Player",
+      "Latest saved CRCON name, or the gameserver VIP comment when no saved name is available."
+    ),
     filterFn: "includesString",
     cell: ({ row }) => {
       const { openWithId } = usePlayerSidebar();
-      const { name, player_id } = row.original;
+      const { player_id } = row.original;
+      const name = row.getValue("name");
       return (
         <Stack>
           <Typography

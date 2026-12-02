@@ -28,6 +28,7 @@ from rcon.maps import UNKNOWN_MAP_NAME, Layer, Map, is_server_loading_map
 from rcon.models import enter_session
 from rcon.perf_statistics import PerformanceStatistics
 from rcon.player_history import (
+    get_latest_player_names,
     get_player_profile,
     get_profiles,
     safe_save_player_action,
@@ -635,6 +636,9 @@ class Rcon(ServerCtl):
         server_number = get_server_number()
 
         with enter_session() as session:
+            player_names = get_latest_player_names(
+                session, [item[PLAYER_ID] for item in gameserver_vips]
+            )
             effective_records = get_effective_vip_records(
                 session,
                 server_number=server_number,
@@ -645,17 +649,17 @@ class Rcon(ServerCtl):
             }
             vip_names = {}
             for player_id, record in effective_records.items():
-                player = getattr(record, "player", None)
-                names = getattr(player, "names", ())
-                database_name = names[0].name if names else ""
                 vip_names[player_id] = (
-                    database_name or getattr(record, "description", None) or ""
+                    player_names.get(player_id)
+                    or getattr(record, "description", None)
+                    or ""
                 )
 
         result: list[VipIdType] = [
             {
                 PLAYER_ID: item[PLAYER_ID],
                 NAME: item["name"] or vip_names.get(item[PLAYER_ID], ""),
+                "player_name": player_names.get(item[PLAYER_ID]),
                 "vip_expiration": vip_expirations.get(item[PLAYER_ID]),
                 "vip_managed": item[PLAYER_ID] in effective_records,
             }
@@ -663,7 +667,7 @@ class Rcon(ServerCtl):
         ]
         return sorted(
             result,
-            key=lambda item: item[NAME] or item[PLAYER_ID],
+            key=lambda item: item["player_name"] or item[NAME] or item[PLAYER_ID],
         )
 
     def add_vip_to_gameserver(

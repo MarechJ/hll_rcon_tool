@@ -69,12 +69,12 @@ def get_highest_priority_record(
 
 def get_gameserver_description(record: VipSyncRecord) -> str:
     """Build the public description sent to the gameserver."""
-    player_name = record.player_name.strip() or "NO NAME IN CRCON"
+    player_name = record.player_name.strip()
     description = (record.description or "").strip()
 
-    if description:
+    if player_name and description:
         return f"{player_name} - {description}"
-    return player_name
+    return player_name or description or record.player_id
 
 
 def build_vip_sync_plan(

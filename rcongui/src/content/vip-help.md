@@ -53,6 +53,8 @@ Every row is a VIP reported by that server. **Managed** means an active applicab
 CRCON membership exists. **Server only** means none exists; import it to manage
 its dates, or check for expired records awaiting removal. **Not recorded** is not
 an indefinite CRCON grant. Dates on this page come from CRCON, not the game.
+Player names prefer saved CRCON aliases over gameserver VIP comments. An old
+comment containing “NO NAME IN CRCON” does not mean the player's history was lost.
 
 ## Synchronization
 

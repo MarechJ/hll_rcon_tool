@@ -49,6 +49,12 @@ def test_missing_database_name_returns_empty_string():
     assert get_record_player_name(record) == ""
 
 
+def test_blank_latest_database_name_uses_older_known_alias():
+    record = database_record(names=[" ", "Older known name"])
+
+    assert get_record_player_name(record) == "Older known name"
+
+
 def test_database_record_conversion():
     record = database_record(names=["Player"])
 

@@ -28,9 +28,7 @@ class VipRconReader(Protocol):
 
 def get_record_player_name(record: VipListRecord) -> str:
     """Return the most recently seen player name for a VIP record."""
-    if record.player.names:
-        return record.player.names[0].name
-    return ""
+    return next((alias.name for alias in record.player.names if alias.name.strip()), "")
 
 
 def database_record_to_sync_record(record: VipListRecord) -> VipSyncRecord:

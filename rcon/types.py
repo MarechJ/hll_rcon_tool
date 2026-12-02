@@ -314,6 +314,7 @@ class StatusType(TypedDict):
 class VipIdType(TypedDict):
     player_id: str
     name: str
+    player_name: NotRequired[str | None]
     vip_expiration: datetime.datetime | None
     vip_managed: NotRequired[bool]
 

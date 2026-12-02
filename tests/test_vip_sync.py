@@ -217,7 +217,13 @@ def test_missing_player_name_uses_safe_fallback():
         ],
     )
 
-    assert result.to_add == (VipSyncAdd("player-1", "NO NAME IN CRCON - Supporter"),)
+    assert result.to_add == (VipSyncAdd("player-1", "Supporter"),)
+
+
+def test_missing_player_name_and_description_use_player_id():
+    result = plan({}, [record("player-1", player_name=" ", description=" ")])
+
+    assert result.to_add == (VipSyncAdd("player-1", "player-1"),)
 
 
 def test_inactive_known_record_is_not_classified_as_unknown():

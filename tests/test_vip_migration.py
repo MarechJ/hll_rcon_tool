@@ -170,6 +170,48 @@ def test_fresh_startup_default_is_scoped_and_idempotent(legacy_vip_schema):
         assert sess.scalar(select(func.count()).select_from(VipList)) == 1
 
 
+def test_migration_preserves_player_aliases_and_vip_identity(legacy_vip_schema):
+    from rcon.player_history import get_latest_player_names
+
+    conn = legacy_vip_schema
+    conn.execute(
+        text("""
+        CREATE TABLE player_names (
+            id integer PRIMARY KEY,
+            playersteamid_id integer REFERENCES steam_id_64(id),
+            name varchar NOT NULL,
+            last_seen timestamptz
+        )
+    """)
+    )
+    steam_id = "76561190000000001"
+    network_id = "ba9b5b711f5edea9d548b0c429b231ff"
+    conn.execute(
+        text("""
+        INSERT INTO steam_id_64 VALUES (1, :steam_id), (2, :network_id)
+    """),
+        {"steam_id": steam_id, "network_id": network_id},
+    )
+    conn.execute(
+        text("""
+        INSERT INTO player_names VALUES
+            (1, 1, 'Old alias', '2026-01-01'),
+            (2, 1, 'Current alias', '2026-06-01'),
+            (3, 1, ' ', '2026-07-01'),
+            (4, 2, 'Vietnam alias', '2026-06-01');
+        INSERT INTO user_config VALUES (6);
+        INSERT INTO player_vip VALUES (1, 6, 1, '2030-06-30');
+    """),
+    )
+    load_migration("7a6c5e4d3b21_migrate_legacy_vips.py").upgrade()
+    with Session(bind=conn) as sess:
+        assert get_latest_player_names(sess, [steam_id, network_id, "unknown"]) == {
+            steam_id: "Current alias",
+            network_id: "Vietnam alias",
+        }
+        assert sess.scalar(text("SELECT player_id_id FROM vip_list_record")) == 1
+
+
 @pytest.mark.parametrize("existing_default", ["untouched", "customized", "populated"])
 def test_migration_reconciles_only_untouched_generated_default(
     monkeypatch, existing_default

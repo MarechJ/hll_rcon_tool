@@ -137,6 +137,10 @@ expiration timer itself.
 bad RCON password leaves the saved memberships in the database; check the error
 and server configuration, then retry after fixing the connection.
 
+Player names use the latest saved CRCON alias when available, otherwise the
+gameserver's stored VIP comment. Older comments may contain `NO NAME IN CRCON`;
+that is old fallback text, not evidence that player history or VIP data was lost.
+
 The table shows VIPs reported by this server. Dates shown beside them come from
 CRCON’s memberships, not an expiration supplied by the game. A missing recorded
 expiration for a server-only VIP does not establish an indefinite CRCON grant.
