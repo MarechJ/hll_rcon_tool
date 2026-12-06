@@ -111,8 +111,8 @@ export const navMenus = [
         icon: <PeopleIcon />,
       },
       {
-        name: "Vips",
-        to: "/records/vips",
+        name: "VIP Management",
+        to: "/records/vip-lists",
         icon: <GradeIcon />,
       },
       {
@@ -223,6 +223,11 @@ export const navMenus = [
     name: "Automods",
     icon: <SmartToyIcon />,
     links: [
+      {
+        name: "GeoFence",
+        to: "/settings/automods/geofences",
+        icon: <PrivacyTipIcon />,
+      },
       {
         name: "Level",
         to: "/settings/automods/level",

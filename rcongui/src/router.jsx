@@ -1,3 +1,4 @@
+import GeoFencesPage from "@/pages/settings/geofences";
 import { createBrowserRouter, Link, Navigate } from "react-router-dom";
 
 import Root from "./pages/root"
@@ -109,6 +110,7 @@ import { action as consoleAdminSettingsAction } from "./pages/settings/console-a
 
 import VipSettings from "./pages/settings/vip"
 import { loader as vipLoader } from "./pages/settings/vip"
+import VipListsPage from "./pages/records/vip-lists"
 
 import { AuthProvider } from "@/hooks/useAuth";
 import { GlobalState } from "./stores/global-state";
@@ -193,9 +195,15 @@ const router = createBrowserRouter([
                     },
                     {
                         path: 'vips',
-                        handle: { crumb: () => <Link to={'/records/vips'}>Vips</Link> },
+                        handle: { crumb: () => <Link to={'/records/vip-lists'}>VIP Management</Link> },
                         loader: vipLoader,
                         element: <VipSettings />,
+                        errorElement: <RouteError />,
+                    },
+                    {
+                        path: 'vip-lists',
+                        handle: { crumb: () => <Link to={'/records/vip-lists'}>VIP Management</Link> },
+                        element: <VipListsPage />,
                         errorElement: <RouteError />,
                     },
                     {
@@ -384,6 +392,12 @@ const router = createBrowserRouter([
                         element: <TemplatesDetail />,
                     },
                 ]
+            },
+            {
+                path: "settings/automods/geofences",
+                element: <GeoFencesPage />,
+                errorElement: <RouteError />,
+                handle: { crumb: () => <span>GeoFence</span> },
             },
             {
                 path: '/settings/:category/:type',

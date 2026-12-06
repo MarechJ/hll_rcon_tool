@@ -17,6 +17,7 @@ import { useActionDialog } from "@/hooks/useActionDialog";
 import CloseIcon from "@mui/icons-material/Close";
 import { ClientError } from "@/components/shared/ClientError";
 import { useEffect, useRef, useState } from "react";
+import ManageVipDialog from "./ManageVipDialog";
 
 export const ActionDialog = () => {
   const { state, closeDialog } = useActionDialog();
@@ -55,6 +56,9 @@ export const ActionDialog = () => {
   };
 
   if (!open) return null;
+  if (action?.kind === "manage-vip") {
+    return <ManageVipDialog recipients={recipients} onClose={handleClose} />;
+  }
 
   return (
     <Dialog

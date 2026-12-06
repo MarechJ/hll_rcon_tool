@@ -44,6 +44,9 @@ class RconUser(User):
     class Meta:
         default_permissions = ()
         permissions = (
+            ("can_view_geofences", "Can view GeoFence configuration and status"),
+            ("can_change_geofences", "Can edit GeoFence configuration"),
+            ("can_control_geofences", "Can control live GeoFence enforcement"),
             ("can_edit_player_soldier", "Can edit player soldier details"),
             ("can_edit_player_account", "Can edit player account details"),
             ("can_disband_squad", "Can disband a squad"),
@@ -455,6 +458,16 @@ class RconUser(User):
             ("can_create_blacklists", "Can create blacklists"),
             ("can_change_blacklists", "Can change blacklists"),
             ("can_delete_blacklists", "Can delete blacklists"),
+            ("can_view_vip_lists", "Can view VIP lists and records"),
+            ("can_create_vip_lists", "Can create VIP lists"),
+            ("can_change_vip_lists", "Can change VIP lists"),
+            ("can_delete_vip_lists", "Can delete VIP lists"),
+            ("can_add_vip_list_records", "Can add players to VIP lists"),
+            ("can_change_vip_list_records", "Can change VIP list records"),
+            ("can_delete_vip_list_records", "Can delete VIP list records"),
+            ("can_manage_vip_list_shares", "Can manage VIP list sharing credentials"),
+            ("can_manage_vip_list_imports", "Can manage partner VIP list imports"),
+            ("can_approve_vip_list_imports", "Can approve or exclude partner VIPs"),
             ("can_change_game_layout", "Can change game layout"),
             ("can_view_message_templates", "Can view shared message templates"),
             ("can_add_message_templates", "Can add new shared message templates"),
