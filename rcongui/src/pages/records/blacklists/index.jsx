@@ -14,11 +14,13 @@ import {
   ToggleButtonGroup,
   Typography,
 } from "@mui/material";
+import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
+import guide from "@/content/blacklist-help.md?raw";
 import AddIcon from "@mui/icons-material/Add";
 import GridViewIcon from "@mui/icons-material/GridView";
 import TableRowsIcon from "@mui/icons-material/TableRows";
 import Pagination from "@mui/material/Pagination";
-import { useCallback, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
@@ -38,6 +40,8 @@ import {
 } from "./queries";
 import { useAppStore } from "@/stores/app-state";
 
+const RecordGuideDialog = lazy(() => import("@/components/RecordGuideDialog"));
+
 const mutationError = (error) =>
   toast.error(error?.message ?? "The blacklist operation failed.");
 
@@ -47,6 +51,7 @@ export default function BlacklistRecords() {
   const filters = getBlacklistRecordFilters(searchParams);
   const view = useAppStore((state) => state.blacklistView);
   const setView = useAppStore((state) => state.setBlacklistView);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [recordDialog, setRecordDialog] = useState(null);
   const [listDialog, setListDialog] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
@@ -201,7 +206,46 @@ export default function BlacklistRecords() {
   ].some((mutation) => mutation.isPending);
 
   return (
-    <Stack spacing={1.5} sx={{ mt: 2 }}>
+    <Stack spacing={1.5}>
+      <Box
+        component="nav"
+        aria-label="Blacklist management"
+        sx={{
+          borderBottom: 1,
+          borderColor: "divider",
+          display: "flex",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 1,
+          minHeight: 49,
+        }}
+      >
+        <Typography
+          variant="subtitle1"
+          fontWeight={600}
+          sx={{ flex: 1, px: 2 }}
+        >
+          Blacklists
+        </Typography>
+        <Button
+          size="small"
+          startIcon={<HelpOutlineIcon />}
+          onClick={() => setGuideOpen(true)}
+        >
+          How blacklist works
+        </Button>
+      </Box>
+      {guideOpen && (
+        <Suspense fallback={null}>
+          <RecordGuideDialog
+            onClose={() => setGuideOpen(false)}
+            title="How blacklist works"
+            content={guide}
+            guideId="blacklist-guide"
+          />
+        </Suspense>
+      )}
+
       <Box sx={{ height: 2 }}>
         {mutationPending && <LinearProgress sx={{ height: 2 }} />}
       </Box>
