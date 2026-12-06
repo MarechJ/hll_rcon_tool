@@ -44,6 +44,9 @@ class RconUser(User):
     class Meta:
         default_permissions = ()
         permissions = (
+            ("can_view_geofences", "Can view GeoFence configuration and status"),
+            ("can_change_geofences", "Can edit GeoFence configuration"),
+            ("can_control_geofences", "Can control live GeoFence enforcement"),
             ("can_edit_player_soldier", "Can edit player soldier details"),
             ("can_edit_player_account", "Can edit player account details"),
             ("can_disband_squad", "Can disband a squad"),

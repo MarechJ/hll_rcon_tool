@@ -224,6 +224,11 @@ export const navMenus = [
     icon: <SmartToyIcon />,
     links: [
       {
+        name: "GeoFence",
+        to: "/settings/automods/geofences",
+        icon: <PrivacyTipIcon />,
+      },
+      {
         name: "Level",
         to: "/settings/automods/level",
         icon: <NoStrollerIcon />,

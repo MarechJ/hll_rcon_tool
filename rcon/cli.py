@@ -21,6 +21,7 @@ from rcon.blacklist import BlacklistCommandHandler
 from rcon.cache_utils import RedisCached, get_redis_pool, invalidates
 from rcon.commands import HLLCommandFailedError
 from rcon.discord_chat import get_handler
+from rcon.geofences.cli import geofences
 from rcon.logs.loop import LogLoop, load_generic_hooks
 from rcon.logs.recorder import LogRecorder
 from rcon.logs.stream import LogStream
@@ -55,6 +56,9 @@ def _current_game() -> str:
 @click.group()
 def cli():
     pass
+
+
+cli.add_command(geofences)
 
 
 @cli.command(name="live_stats_loop")

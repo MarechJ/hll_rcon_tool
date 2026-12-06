@@ -1,3 +1,4 @@
+import GeoFencesPage from "@/pages/settings/geofences";
 import { createBrowserRouter, Link, Navigate } from "react-router-dom";
 
 import Root from "./pages/root"
@@ -391,6 +392,12 @@ const router = createBrowserRouter([
                         element: <TemplatesDetail />,
                     },
                 ]
+            },
+            {
+                path: "settings/automods/geofences",
+                element: <GeoFencesPage />,
+                errorElement: <RouteError />,
+                handle: { crumb: () => <span>GeoFence</span> },
             },
             {
                 path: '/settings/:category/:type',

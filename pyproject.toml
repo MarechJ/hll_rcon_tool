@@ -63,7 +63,7 @@ requires = ["hatchling", "uv-dynamic-versioning"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["rcon", "rconweb"]
+packages = ["rcon", "rconweb", "crcon_geofences"]
 
 [tool.hatch.version]
 source = "uv-dynamic-versioning"

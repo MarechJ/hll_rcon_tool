@@ -9,6 +9,7 @@ from . import (
     audit_log,
     auth,
     auto_settings,
+    geofences,
     history,
     multi_servers,
     scoreboards,
@@ -83,6 +84,15 @@ def get_api_documentation(request):
 
 # Each explicitly exposed API endpoint and auto-exposed Rcon endpoints
 endpoints: list[tuple[str, Callable]] = [
+    ("preview_geofence_boundary", geofences.preview_geofence_boundary),
+    ("set_geofence_controls", geofences.set_geofence_controls),
+    ("get_geofence_config", geofences.get_geofence_config),
+    ("validate_geofence_document", geofences.validate_geofence_document),
+    ("set_geofence_config", geofences.set_geofence_config),
+    ("get_geofence_reference", geofences.get_geofence_reference),
+    ("get_geofence_status", geofences.get_geofence_status),
+    ("get_geofence_events", geofences.get_geofence_events),
+    ("set_geofence_override", geofences.set_geofence_override),
     ("login", auth.do_login),
     ("logout", auth.do_logout),
     ("get_historical_logs_csv", history.get_historical_logs_csv),
