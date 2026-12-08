@@ -1678,7 +1678,7 @@ class HLLRcon(Rcon, HLLServerCtl):
                 for candidate in hllrcon.HLLLayer.all()
                 if candidate.map.id.casefold() == layer.map.id.casefold()
                 and len(candidate.sectors) == 5
-                and all(len(sector.capture_zones) == 3 for sector in candidate.sectors)
+                and all(len(sector.objectives) == 3 for sector in candidate.sectors)
             ),
             None,
         )
@@ -1687,7 +1687,7 @@ class HLLRcon(Rcon, HLLServerCtl):
                 f"Map for layer {layer.id!r} does not define a 5x3 sector layout"
             )
         return [
-            [capture_zone.strongpoint.name for capture_zone in sector.capture_zones]
+            [objective.name for objective in sector.objectives]
             for sector in map_sectors
         ]
 
@@ -1716,16 +1716,16 @@ class HLLVRcon(Rcon, HLLVServerCtl):
                 for candidate in hllrcon.HLLVLayer.all()
                 if candidate.map.id.casefold() == layer.map.id.casefold()
                 and len(candidate.sectors) == 5
-                and all(len(sector.capture_zones) == 3 for sector in candidate.sectors)
+                and all(sector.objectives for sector in candidate.sectors)
             ),
             None,
         )
         if map_sectors is None:
             raise ValueError(
-                f"Map for layer {layer.id!r} does not define a 5x3 sector layout"
+                f"Map for layer {layer.id!r} does not define five populated sectors"
             )
         return [
-            [capture_zone.strongpoint.name for capture_zone in sector.capture_zones]
+            [objective.name for objective in sector.objectives]
             for sector in map_sectors
         ]
 

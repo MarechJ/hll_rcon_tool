@@ -18,7 +18,7 @@ dependencies = [
     "django-cors-headers==4.9.0",
     "django-ratelimit>=4.1.0",
     "gunicorn>=27.0.1",
-    "hllrcon>=2.0.0.7",
+    "hllrcon>=2.1.0.0",
     "httpx==0.28.1",
     "humanize==4.16.0",
     "orjson==3.13.0",

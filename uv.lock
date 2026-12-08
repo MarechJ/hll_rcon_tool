@@ -1002,7 +1002,7 @@ requires-dist = [
     { name = "django-cors-headers", specifier = "==4.9.0" },
     { name = "django-ratelimit", specifier = ">=4.1.0" },
     { name = "gunicorn", specifier = ">=27.0.1" },
-    { name = "hllrcon", specifier = ">=2.0.0.7" },
+    { name = "hllrcon", specifier = ">=2.1.0.0" },
     { name = "httpx", specifier = "==0.28.1" },
     { name = "humanize", specifier = "==4.16.0" },
     { name = "orjson", specifier = "==3.13.0" },
@@ -1033,15 +1033,15 @@ dev = [
 
 [[package]]
 name = "hllrcon"
-version = "2.0.0.7"
+version = "2.1.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2f/53/815c40dc940c0d921c2fd1c3f1f7825c1ec60931edce12f23da99f30e490/hllrcon-2.0.0.7.tar.gz", hash = "sha256:9ff366396fb2bb3856ebfe77c52689cbc0aa3c6896b40f6cb3ea29272db5e139", size = 233894, upload-time = "2026-10-23T19:58:35.221Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b3/19/9be84fd7c7e8875699feb46b1525fd8ab854597120d705c17c6cffb866be/hllrcon-2.1.0.0.tar.gz", hash = "sha256:99f1a6a97516da0e88c81d4b65b69f2a7b6b7775e5385de0802c66a4536f3dab", size = 258860, upload-time = "2026-12-07T18:34:55.448Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d9/a2/bcaf34a554114c2bd0c6e2b675554ed4cbbac5cb5b656d13422b237610d2/hllrcon-2.0.0.7-py3-none-any.whl", hash = "sha256:befc2464379b38e4a19eda8f63d649228af0b43e99a4bb526898d822b56a10e2", size = 122669, upload-time = "2026-10-23T19:58:33.876Z" },
+    { url = "https://files.pythonhosted.org/packages/df/67/d3848578076767f13d9c5752db14d9ef2dcdba390d9819799bdd69ebe00a/hllrcon-2.1.0.0-py3-none-any.whl", hash = "sha256:4b36d8ba02a01ec3b367f99d84fbc01e77372f67f74fb1ce1f2dc8632a7ccf72", size = 127152, upload-time = "2026-12-07T18:34:54.039Z" },
 ]
 
 [[package]]

@@ -373,6 +373,9 @@ class Layer(pydantic.BaseModel):
     @pydantic.computed_field
     @property
     def image_name(self) -> str:
+        # Khe Sanh's rainy layers share the bundled daytime tactical image.
+        if self.map.id == "wdevg":
+            return "wdevg-day.webp"
         return f"{self.map.id}-{self.environment.value}.webp".lower()
 
 

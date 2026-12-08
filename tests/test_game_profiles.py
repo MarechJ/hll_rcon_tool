@@ -332,6 +332,15 @@ def test_hllv_get_game_layout_returns_matching_sectors_or_none(map_name, expecte
     assert result == expected
 
 
+def test_khe_sanh_metadata_images_and_variable_objective_counts():
+    ctl = object.__new__(HLLVRcon)
+    layer = HLLV_PROFILE.parse_layer("wdevg_warfare_day")
+
+    assert layer.map.pretty_name == "Khe Sanh"
+    assert layer.image_name == "wdevg-day.webp"
+    assert [len(row) for row in ctl.get_objective_rows(layer.id)] == [1, 2, 4, 2, 1]
+
+
 def test_hllv_get_objective_rows_uses_core_map_sector_definitions():
     ctl = object.__new__(HLLVRcon)
     ctl.exchange = Mock()
@@ -343,7 +352,7 @@ def test_hllv_get_objective_rows_uses_core_map_sector_definitions():
         ["Roadside Camp", "Checkpoint", "Ammo Pier"],
         ["Cantonment Outskirts", "Base Camp", "Delong Piers"],
         ["Desert Jungle Crossing", "Dry Creek Bed", "Storage Yard"],
-        ["Jungle Hill", "Maintenance Market", "Communications Centre"],
+        ["Jungle Hill", "Maintenance Market", "Communications Center"],
     ]
     ctl.exchange.assert_not_called()
 
