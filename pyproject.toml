@@ -50,7 +50,7 @@ discord-webhook = { git = "https://github.com/cemathey/python-discord-webhook", 
 
 [dependency-groups]
 dev = [
-    "cachetools==7.2.1",
+    "cachetools==8.0.5",
     "pytest==9.1.1",
     "ruff==0.17.4",
     "fakeredis==2.40.0",
