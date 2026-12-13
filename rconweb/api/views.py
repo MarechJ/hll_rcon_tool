@@ -15,6 +15,7 @@ from django.http import (
     HttpRequest,
     HttpResponse,
     HttpResponseBadRequest,
+    HttpResponseForbidden,
     HttpResponseNotAllowed,
 )
 from django.views.decorators.csrf import csrf_exempt
@@ -260,6 +261,29 @@ def expose_api_endpoint(
         errors_as_json: bool = False
         res: Any = None
         data = _get_data(request)
+
+        if command_name == "manage_player_vips":
+            from rcon.vip_management import ManagePlayerVipsRequest
+
+            # Validate before deciding permissions; never trust truthiness of a
+            # client-provided create_missing value (e.g. the string "false").
+            try:
+                vip_request = ManagePlayerVipsRequest.model_validate(
+                    data.get("request")
+                )
+            except pydantic.ValidationError as exc:
+                return HttpResponseBadRequest(str(exc))
+            required = []
+            if vip_request.operation == "add":
+                required.append("api.can_add_vip_list_records")
+            else:
+                required.append("api.can_change_vip_list_records")
+                if vip_request.operation == "extend" and vip_request.create_missing:
+                    required.append("api.can_add_vip_list_records")
+            if not request.user.has_perms(required):
+                return HttpResponseForbidden(
+                    "Missing permission to add or adjust VIP memberships"
+                )
 
         json_invalid_content_type_error = f"InvalidContentType: {request.method} {request.path} was called with {request.content_type}, expected one of application/json"
         if request.method not in endpoint_allowed_http_methods[func]:
@@ -661,6 +685,65 @@ ENDPOINT_PERMISSIONS: dict[Callable, list[str] | set[str] | str] = {
     rcon_api.add_blacklist_record: "api.can_add_blacklist_records",
     rcon_api.edit_blacklist_record: "api.can_change_blacklist_records",
     rcon_api.delete_blacklist_record: "api.can_delete_blacklist_records",
+    rcon_api.get_vip_lists: "api.can_view_vip_lists",
+    rcon_api.get_vip_lists_for_server: "api.can_view_vip_lists",
+    rcon_api.get_default_vip_list: "api.can_view_vip_lists",
+    rcon_api.get_vip_list: "api.can_view_vip_lists",
+    rcon_api.get_vip_list_record: "api.can_view_vip_lists",
+    rcon_api.get_player_vip_list_record: "api.can_view_vip_lists",
+    rcon_api.get_player_vip_records: "api.can_view_vip_lists",
+    rcon_api.get_vip_list_records: "api.can_view_vip_lists",
+    rcon_api.get_active_vip_records: "api.can_view_vip_lists",
+    rcon_api.get_inactive_vip_records: "api.can_view_vip_lists",
+    rcon_api.get_pending_vip_records: "api.can_view_vip_lists",
+    rcon_api.get_all_vip_records: "api.can_view_vip_lists",
+    rcon_api.preview_manage_player_vips: "api.can_view_vip_lists",
+    rcon_api.manage_player_vips: "api.can_view_vip_lists",
+    rcon_api.adjust_vip_list_records: [
+        "api.can_view_vip_lists",
+        "api.can_change_vip_list_records",
+    ],
+    rcon_api.preview_vip_list_import: "api.can_change_vip_list_records",
+    rcon_api.preview_gameserver_vip_import: [
+        "api.can_view_vip_ids",
+        "api.can_view_vip_lists",
+        "api.can_add_vip_list_records",
+    ],
+    rcon_api.import_gameserver_vips: [
+        "api.can_view_vip_ids",
+        "api.can_view_vip_lists",
+        "api.can_add_vip_list_records",
+    ],
+    rcon_api.import_vip_list_records: "api.can_change_vip_list_records",
+    rcon_api.get_vip_sync_plan: "api.can_view_vip_ids",
+    rcon_api.get_server_vip_sync_mode: "api.can_view_vip_ids",
+    rcon_api.set_server_vip_sync_mode: "api.can_change_vip_lists",
+    rcon_api.get_vip_sync_status: "api.can_view_vip_ids",
+    rcon_api.synchronize_vip_lists: "api.can_change_vip_lists",
+    rcon_api.remove_unknown_vip_from_gameserver: "api.can_change_vip_lists",
+    rcon_api.create_vip_list: "api.can_create_vip_lists",
+    rcon_api.upsert_vip_list_record: "api.can_change_vip_lists",
+    rcon_api.edit_vip_list: "api.can_change_vip_lists",
+    rcon_api.apply_vip_list_expiration: "api.can_change_vip_list_records",
+    rcon_api.set_default_vip_list: "api.can_change_vip_lists",
+    rcon_api.clear_default_vip_list: "api.can_change_vip_lists",
+    rcon_api.delete_vip_list: "api.can_delete_vip_lists",
+    rcon_api.add_vip_list_record: "api.can_add_vip_list_records",
+    rcon_api.edit_vip_list_record: "api.can_change_vip_list_records",
+    rcon_api.edit_vip_list_records: "api.can_change_vip_list_records",
+    rcon_api.delete_vip_list_record: "api.can_delete_vip_list_records",
+    rcon_api.delete_pending_vip_record: "api.can_delete_vip_list_records",
+    rcon_api.delete_vip_list_records: "api.can_delete_vip_list_records",
+    rcon_api.move_vip_list_record: [
+        "api.can_change_vip_list_records",
+        "api.can_add_vip_list_records",
+        "api.can_delete_vip_list_records",
+    ],
+    rcon_api.move_vip_list_records: [
+        "api.can_change_vip_list_records",
+        "api.can_add_vip_list_records",
+        "api.can_delete_vip_list_records",
+    ],
     rcon_api.unblacklist_player: {
         "api.can_delete_blacklist_records",
         "api.can_remove_temp_bans",
@@ -928,6 +1011,46 @@ RCON_ENDPOINT_HTTP_METHODS: dict[Callable, list[str]] = {
     rcon_api.add_blacklist_record: ["POST"],
     rcon_api.edit_blacklist_record: ["POST"],
     rcon_api.delete_blacklist_record: ["POST"],
+    rcon_api.get_vip_lists: ["GET"],
+    rcon_api.get_vip_lists_for_server: ["GET"],
+    rcon_api.get_default_vip_list: ["GET"],
+    rcon_api.get_vip_list: ["GET"],
+    rcon_api.get_vip_list_record: ["GET"],
+    rcon_api.get_player_vip_list_record: ["GET"],
+    rcon_api.get_player_vip_records: ["GET"],
+    rcon_api.get_active_vip_records: ["GET"],
+    rcon_api.get_inactive_vip_records: ["GET"],
+    rcon_api.get_pending_vip_records: ["GET"],
+    rcon_api.get_all_vip_records: ["GET"],
+    rcon_api.preview_manage_player_vips: ["POST"],
+    rcon_api.manage_player_vips: ["POST"],
+    rcon_api.adjust_vip_list_records: ["POST"],
+    rcon_api.get_vip_list_records: ["GET"],
+    rcon_api.preview_vip_list_import: ["POST"],
+    rcon_api.preview_gameserver_vip_import: ["POST"],
+    rcon_api.import_gameserver_vips: ["POST"],
+    rcon_api.import_vip_list_records: ["POST"],
+    rcon_api.get_vip_sync_plan: ["GET"],
+    rcon_api.get_server_vip_sync_mode: ["GET"],
+    rcon_api.set_server_vip_sync_mode: ["POST"],
+    rcon_api.get_vip_sync_status: ["GET"],
+    rcon_api.synchronize_vip_lists: ["POST"],
+    rcon_api.remove_unknown_vip_from_gameserver: ["POST"],
+    rcon_api.create_vip_list: ["POST"],
+    rcon_api.upsert_vip_list_record: ["POST"],
+    rcon_api.edit_vip_list: ["POST"],
+    rcon_api.apply_vip_list_expiration: ["POST"],
+    rcon_api.set_default_vip_list: ["POST"],
+    rcon_api.clear_default_vip_list: ["POST"],
+    rcon_api.delete_vip_list: ["POST"],
+    rcon_api.add_vip_list_record: ["POST"],
+    rcon_api.edit_vip_list_record: ["POST"],
+    rcon_api.edit_vip_list_records: ["POST"],
+    rcon_api.delete_vip_list_record: ["POST"],
+    rcon_api.delete_pending_vip_record: ["POST"],
+    rcon_api.delete_vip_list_records: ["POST"],
+    rcon_api.move_vip_list_record: ["POST"],
+    rcon_api.move_vip_list_records: ["POST"],
     rcon_api.unblacklist_player: ["POST"],
     rcon_api.get_webhook_queue_overview: ["GET"],
     rcon_api.get_all_webhook_queues: ["GET"],

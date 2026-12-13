@@ -1,6 +1,6 @@
 import logging
 import time
-from threading import Timer
+from threading import Event, Thread, Timer
 
 from pydantic import HttpUrl
 from redis.client import Redis
@@ -294,11 +294,24 @@ def on_connected(rcon: Rcon, _, name: str, player_id: str):
 def run():
     rcon = get_rcon()
     red = get_redis_client()
+    from rcon.geofences.runtime import run as run_geofences
 
-    while True:
-        try:
-            punish_squads(rcon, red)
-            time.sleep(5)
-        except Exception:
-            logger.exception("Squad automod: Something unexpected happened")
-            raise
+    stop = Event()
+    geofences = Thread(
+        target=run_geofences,
+        args=(stop, rcon, red),
+        name="geofence-automod",
+        daemon=True,
+    )
+    geofences.start()
+    try:
+        while True:
+            try:
+                punish_squads(rcon, red)
+                time.sleep(5)
+            except Exception:
+                logger.exception("Squad automod: Something unexpected happened")
+                raise
+    finally:
+        stop.set()
+        geofences.join(timeout=2)

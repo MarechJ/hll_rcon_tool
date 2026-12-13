@@ -9,12 +9,14 @@ from . import (
     audit_log,
     auth,
     auto_settings,
+    geofences,
     history,
     multi_servers,
     scoreboards,
     services,
     user_settings,
     views,
+    vip_sharing,
     vips,
 )
 from .auth import api_response
@@ -82,6 +84,15 @@ def get_api_documentation(request):
 
 # Each explicitly exposed API endpoint and auto-exposed Rcon endpoints
 endpoints: list[tuple[str, Callable]] = [
+    ("preview_geofence_boundary", geofences.preview_geofence_boundary),
+    ("set_geofence_controls", geofences.set_geofence_controls),
+    ("get_geofence_config", geofences.get_geofence_config),
+    ("validate_geofence_document", geofences.validate_geofence_document),
+    ("set_geofence_config", geofences.set_geofence_config),
+    ("get_geofence_reference", geofences.get_geofence_reference),
+    ("get_geofence_status", geofences.get_geofence_status),
+    ("get_geofence_events", geofences.get_geofence_events),
+    ("set_geofence_override", geofences.set_geofence_override),
     ("login", auth.do_login),
     ("logout", auth.do_logout),
     ("get_historical_logs_csv", history.get_historical_logs_csv),
@@ -93,6 +104,10 @@ endpoints: list[tuple[str, Callable]] = [
     ("upload_vips", vips.upload_vips),
     ("upload_vips_result", vips.upload_vips_result),
     ("download_vips", vips.download_vips),
+    ("preview_vip_list_import_file", vips.preview_vip_list_import_file),
+    ("import_vip_list_file", vips.import_vip_list_file),
+    ("download_vip_list", vips.download_vip_list),
+    ("download_all_vip_lists", vips.download_all_vip_lists),
     ("get_live_scoreboard", scoreboards.get_live_scoreboard),
     ("get_scoreboard_maps", scoreboards.get_scoreboard_maps),
     ("get_map_scoreboard", scoreboards.get_map_scoreboard),
@@ -198,6 +213,19 @@ endpoints: list[tuple[str, Callable]] = [
     ("get_all_discord_webhooks_config", user_settings.get_all_discord_webhooks_config),
     ("get_all_standard_message_config", user_settings.get_all_standard_message_config),
     ("reconnect_gameserver", views.restart_gunicorn),
+    ("create_vip_list_share", vip_sharing.create_vip_list_share),
+    ("get_vip_list_shares", vip_sharing.get_vip_list_shares),
+    ("revoke_vip_list_share", vip_sharing.revoke_vip_list_share),
+    ("rotate_vip_list_share", vip_sharing.rotate_vip_list_share),
+    ("get_shared_vip_list", vip_sharing.get_shared_vip_list),
+    ("create_vip_list_import", vip_sharing.create_vip_list_import),
+    ("get_vip_list_imports", vip_sharing.get_vip_list_imports),
+    ("edit_vip_list_import", vip_sharing.edit_vip_list_import),
+    ("synchronize_vip_list_import", vip_sharing.synchronize_vip_list_import),
+    (
+        "set_vip_list_import_record_policy",
+        vip_sharing.set_vip_list_import_record_policy,
+    ),
 ] + [(name, func) for name, func in views.commands]
 
 # Expose endpoints though Django

@@ -30,7 +30,8 @@ An extended RCON tool for [Hell Let Loose](https://www.hellletloose.com/), meant
       </td>
       <td valign="top" nowrap>
         ● <a href="https://github.com/MarechJ/hll_rcon_tool/wiki/User-Guide-%E2%80%90-main-interface-%E2%80%90-Home">Main interface</a><br />
-        ● <a href="https://github.com/MarechJ/hll_rcon_tool/wiki/User-Guide-%E2%80%90-Admin-panel">Admin panel</a>
+        ● <a href="https://github.com/MarechJ/hll_rcon_tool/wiki/User-Guide-%E2%80%90-Admin-panel">Admin panel</a><br />
+        ● <a href="docs/vip-guide.md">VIP: setup, lists, expiration, and examples</a>
       </td>
       <td valign="top" nowrap>
         ● <a href="https://github.com/MarechJ/hll_rcon_tool/wiki/Developer-Guides-%E2%80%90-Overview---Project-Structure">Overview Project Structure</a><br />

@@ -1,6 +1,8 @@
 import logging
 
-from rcon.models import enter_session
+from sqlalchemy import select
+
+from rcon.models import UserConfig, enter_session
 from rcon.user_config import auto_settings
 from rcon.user_config.auto_broadcast import AutoBroadcastUserConfig
 from rcon.user_config.auto_kick import AutoVoteKickUserConfig
@@ -12,6 +14,7 @@ from rcon.user_config.ban_tk_on_connect import BanTeamKillOnConnectUserConfig
 from rcon.user_config.camera_notification import CameraNotificationUserConfig
 from rcon.user_config.chat_commands import ChatCommandsUserConfig
 from rcon.user_config.expired_vips import ExpiredVipsUserConfig
+from rcon.user_config.geofences import GeoFenceUserConfig
 from rcon.user_config.log_line_webhooks import LogLineWebhookUserConfig
 from rcon.user_config.log_stream import LogStreamUserConfig
 from rcon.user_config.name_kicks import NameKickUserConfig
@@ -46,6 +49,18 @@ def seed_default_config():
     logger.info("Seeding DB")
     try:
         with enter_session() as sess:
+            from rcon.user_config.utils import get_user_config_server_number
+            from rcon.vip import initialize_default_vip_list
+
+            server_number = get_user_config_server_number()
+            new_server = (
+                sess.scalar(
+                    select(UserConfig.id)
+                    .where(UserConfig.server_number == server_number)
+                    .limit(1)
+                )
+                is None
+            )
             auto_settings.AutoSettingsConfig().seed_db(sess)
             AdminPingWebhooksUserConfig.seed_db(sess)
             AuditWebhooksUserConfig.seed_db(sess)
@@ -62,6 +77,7 @@ def seed_default_config():
             RConChatCommandsUserConfig.seed_db(sess)
             ChatWebhooksUserConfig.seed_db(sess)
             ExpiredVipsUserConfig.seed_db(sess)
+            GeoFenceUserConfig.seed_db(sess)
             KillsWebhooksUserConfig.seed_db(sess)
             LogLineWebhookUserConfig.seed_db(sess)
             LogStreamUserConfig.seed_db(sess)
@@ -79,6 +95,7 @@ def seed_default_config():
             VoteMapUserConfig.seed_db(sess)
             WatchKillRateUserConfig.seed_db(sess)
             WatchlistWebhooksUserConfig.seed_db(sess)
+            initialize_default_vip_list(sess, server_number, new_server=new_server)
 
     except Exception:
         logger.exception("Failed to seed DB")
