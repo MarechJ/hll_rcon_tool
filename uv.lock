@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.13' and platform_python_implementation == 'PyPy' and sys_platform == 'win32'",
@@ -1002,7 +1002,7 @@ requires-dist = [
     { name = "django-cors-headers", specifier = "==4.9.0" },
     { name = "django-ratelimit", specifier = ">=4.1.0" },
     { name = "gunicorn", specifier = ">=27.0.1" },
-    { name = "hllrcon", specifier = ">=2.1.0.0" },
+    { name = "hllrcon", specifier = ">=2.1.1.0" },
     { name = "httpx", specifier = "==0.28.1" },
     { name = "humanize", specifier = "==4.16.0" },
     { name = "orjson", specifier = "==3.13.0" },
@@ -1033,15 +1033,15 @@ dev = [
 
 [[package]]
 name = "hllrcon"
-version = "2.1.0.0"
+version = "2.1.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b3/19/9be84fd7c7e8875699feb46b1525fd8ab854597120d705c17c6cffb866be/hllrcon-2.1.0.0.tar.gz", hash = "sha256:99f1a6a97516da0e88c81d4b65b69f2a7b6b7775e5385de0802c66a4536f3dab", size = 258860, upload-time = "2026-12-07T18:34:55.448Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c3/a3/f7df8146118ee6898b62ecd490643eca7fef659d3ea26ae74991ba8847d8/hllrcon-2.1.1.0.tar.gz", hash = "sha256:b81ac95d5605a48739b6795ea78c54febd8584b719f6e0ac89dfdd68b44d2741", size = 259933, upload-time = "2026-12-12T14:27:23.225Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/df/67/d3848578076767f13d9c5752db14d9ef2dcdba390d9819799bdd69ebe00a/hllrcon-2.1.0.0-py3-none-any.whl", hash = "sha256:4b36d8ba02a01ec3b367f99d84fbc01e77372f67f74fb1ce1f2dc8632a7ccf72", size = 127152, upload-time = "2026-12-07T18:34:54.039Z" },
+    { url = "https://files.pythonhosted.org/packages/6a/b4/f167d2f7433a9f2551a74cb2fd04d983e7357024d08588c14c7f6306ff4d/hllrcon-2.1.1.0-py3-none-any.whl", hash = "sha256:40be787be5e87955c33b3d70db4a105ac53f895482d7cd090974c604869f07fa", size = 128331, upload-time = "2026-12-12T14:27:21.824Z" },
 ]
 
 [[package]]

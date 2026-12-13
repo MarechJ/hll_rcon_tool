@@ -373,6 +373,9 @@ class Layer(pydantic.BaseModel):
     @pydantic.computed_field
     @property
     def image_name(self) -> str:
+        # Lake Balaton tactical images are not bundled yet.
+        if self.map.id == "lakebalaton":
+            return "unknown.webp"
         # Khe Sanh's rainy layers share the bundled daytime tactical image.
         if self.map.id == "wdevg":
             return "wdevg-day.webp"
@@ -589,6 +592,16 @@ MAPS = {
             pretty_name="Juno Beach",
             shortname="Juno",
             allies=Faction(name=FactionName.CAN.value, team=Team.ALLIES),
+            axis=Faction(name=FactionName.GER.value, team=Team.AXIS),
+            orientation=Orientation.VERTICAL,
+        ),
+        Map(
+            id="lakebalaton",
+            name="LAKE BALATON",
+            tag="BLT",
+            pretty_name="Lake Balaton",
+            shortname="Balaton",
+            allies=Faction(name=FactionName.RUS.value, team=Team.ALLIES),
             axis=Faction(name=FactionName.GER.value, team=Team.AXIS),
             orientation=Orientation.VERTICAL,
         ),
@@ -1658,6 +1671,126 @@ LAYERS = {
             environment=Environment.NIGHT,
             attackers=Team.AXIS,
         ),
+        Layer(
+            id="lakebalaton_warfare_day",
+            map=MAPS["lakebalaton"],
+            game_mode=GameMode.WARFARE,
+            environment=Environment.DAY,
+        ),
+        Layer(
+            id="lakebalaton_warfare_dusk",
+            map=MAPS["lakebalaton"],
+            game_mode=GameMode.WARFARE,
+            environment=Environment.DUSK,
+        ),
+        Layer(
+            id="lakebalaton_warfare_dawn",
+            map=MAPS["lakebalaton"],
+            game_mode=GameMode.WARFARE,
+            environment=Environment.DAWN,
+        ),
+        Layer(
+            id="lakebalaton_offensiverus_day",
+            map=MAPS["lakebalaton"],
+            game_mode=GameMode.OFFENSIVE,
+            environment=Environment.DAY,
+            attackers=Team.ALLIES,
+        ),
+        Layer(
+            id="lakebalaton_offensiverus_dusk",
+            map=MAPS["lakebalaton"],
+            game_mode=GameMode.OFFENSIVE,
+            environment=Environment.DUSK,
+            attackers=Team.ALLIES,
+        ),
+        Layer(
+            id="lakebalaton_offensiverus_dawn",
+            map=MAPS["lakebalaton"],
+            game_mode=GameMode.OFFENSIVE,
+            environment=Environment.DAWN,
+            attackers=Team.ALLIES,
+        ),
+        Layer(
+            id="lakebalaton_offensiveger_day",
+            map=MAPS["lakebalaton"],
+            game_mode=GameMode.OFFENSIVE,
+            environment=Environment.DAY,
+            attackers=Team.AXIS,
+        ),
+        Layer(
+            id="lakebalaton_offensiveger_dusk",
+            map=MAPS["lakebalaton"],
+            game_mode=GameMode.OFFENSIVE,
+            environment=Environment.DUSK,
+            attackers=Team.AXIS,
+        ),
+        Layer(
+            id="lakebalaton_offensiveger_dawn",
+            map=MAPS["lakebalaton"],
+            game_mode=GameMode.OFFENSIVE,
+            environment=Environment.DAWN,
+            attackers=Team.AXIS,
+        ),
+        Layer(
+            id="lakebalaton_skirmish_day",
+            map=MAPS["lakebalaton"],
+            game_mode=GameMode.SKIRMISH,
+            environment=Environment.DAY,
+        ),
+        Layer(
+            id="lakebalaton_skirmish_dusk",
+            map=MAPS["lakebalaton"],
+            game_mode=GameMode.SKIRMISH,
+            environment=Environment.DUSK,
+        ),
+        Layer(
+            id="lakebalaton_skirmish_dawn",
+            map=MAPS["lakebalaton"],
+            game_mode=GameMode.SKIRMISH,
+            environment=Environment.DAWN,
+        ),
+        Layer(
+            id="HIL_L_1944_Conquest_Day",
+            map=MAPS["hill400"],
+            game_mode=GameMode.CONQUEST,
+            environment=Environment.DAY,
+        ),
+        Layer(
+            id="UTA_L_1944_Conquest_Day",
+            map=MAPS["utahbeach"],
+            game_mode=GameMode.CONQUEST,
+            environment=Environment.DAY,
+        ),
+        Layer(
+            id="smolensk_conquest_day",
+            map=MAPS["smolensk"],
+            game_mode=GameMode.CONQUEST,
+            environment=Environment.DAY,
+        ),
+        Layer(
+            id="tobruk_conquest_day",
+            map=MAPS["tobruk"],
+            game_mode=GameMode.CONQUEST,
+            environment=Environment.DAY,
+        ),
+        Layer(
+            id="KHA_L_1943_Conquest_Day",
+            map=MAPS["kharkov"],
+            game_mode=GameMode.CONQUEST,
+            environment=Environment.DAY,
+        ),
+        Layer(
+            id="kharkov_conquest_day",
+            map=MAPS["kharkov"],
+            game_mode=GameMode.CONQUEST,
+            environment=Environment.DAY,
+        ),
+        Layer(
+            id="lakebalaton_conquest_day",
+            map=MAPS["lakebalaton"],
+            game_mode=GameMode.CONQUEST,
+            environment=Environment.DAY,
+        ),
     )
 }
 
@@ -1850,7 +1983,10 @@ mode_alternation = "|".join(re.escape(m.value) for m in GameMode)
 # Match logs may qualify a mode with the attacking faction. These are log
 # protocol tokens rather than display names (for example, "United States"),
 # so keep the accepted aliases explicit.
-attacker_alternation = "|".join(re.escape(value) for value in ("NVA", "USA", "US"))
+attacker_alternation = "|".join(
+    re.escape(value)
+    for value in ("NVA", "USA", "US", "GER", "RUS", "USSR", "GB", "CW", "CAN")
+)
 
 ended_pattern = re.compile(
     rf"""
