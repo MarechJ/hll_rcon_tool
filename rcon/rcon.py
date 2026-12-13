@@ -595,19 +595,23 @@ class Rcon(ServerCtl):
             self._struct_ban(ban=x, type_=TEMP_BAN) for x in super().get_temp_bans()
         ]
 
+    def _get_ban_name(self, ban: dict) -> str:
+        raise NotImplementedError
+
     def _struct_ban(self, ban, type_) -> GameServerBanType:
         # '76561197984877751 : nickname "Dr.WeeD" banned for 2 hours on 2020.12.03-12.40.08 for "None" by admin "test"'
         # {'userId': '76561199200242461', 'userName': '', 'timeOfBanning': '2025-10-08T00:20:33.035Z', 'durationHours': 2, 'banReason': 'Test :)', 'adminName': 'Fragger'}
+        name = self._get_ban_name(ban)
         return {
             "type": type_,
-            "name": ban["userName"],
+            "name": name,
             PLAYER_ID: ban["userId"],
             # TODO FIX
             "timestamp": None,
             "ban_time": ban["timeOfBanning"],
             "reason": ban["banReason"],
             "by": ban["adminName"],
-            "raw": f'{ban["userId"]} : nickname "{ban["userName"]}" banned for {ban["durationHours"]} hours on {datetime.fromisoformat(ban["timeOfBanning"]):%Y.%m.%d-%H.%M.%S} for "{ban["banReason"]}" by admin "{ban["adminName"]}"',
+            "raw": f'{ban["userId"]} : nickname "{name}" banned for {ban["durationHours"]} hours on {datetime.fromisoformat(ban["timeOfBanning"]):%Y.%m.%d-%H.%M.%S} for "{ban["banReason"]}" by admin "{ban["adminName"]}"',
         }
 
     def get_bans(self) -> list[GameServerBanType]:
@@ -1671,6 +1675,9 @@ class Rcon(ServerCtl):
 
 
 class HLLRcon(Rcon, HLLServerCtl):
+    def _get_ban_name(self, ban: dict) -> str:
+        return ban.get("userName") or ""
+
     def _get_objective_rows_for_layer(self, layer: Layer) -> list[list[str]]:
         map_sectors = next(
             (
@@ -1709,6 +1716,10 @@ class HLLRcon(Rcon, HLLServerCtl):
 
 
 class HLLVRcon(Rcon, HLLVServerCtl):
+    def _get_ban_name(self, ban: dict) -> str:
+        # Vietnam's ban payload uses lowercase username, unlike WW2.
+        return ban.get("username") or ""
+
     def _get_objective_rows_for_layer(self, layer: Layer) -> list[list[str]]:
         map_sectors = next(
             (
