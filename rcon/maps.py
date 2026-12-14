@@ -373,9 +373,6 @@ class Layer(pydantic.BaseModel):
     @pydantic.computed_field
     @property
     def image_name(self) -> str:
-        # Lake Balaton tactical images are not bundled yet.
-        if self.map.id == "lakebalaton":
-            return "unknown.webp"
         # Khe Sanh's rainy layers share the bundled daytime tactical image.
         if self.map.id == "wdevg":
             return "wdevg-day.webp"
