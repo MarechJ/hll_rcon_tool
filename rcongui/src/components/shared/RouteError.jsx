@@ -1,7 +1,7 @@
-import { isRouteErrorResponse } from "react-router-dom";
-import { useRouteError, useLocation } from "react-router-dom";
+import { isRouteErrorResponse } from "react-router";
+import { useRouteError, useLocation } from "react-router";
 import { Stack, Typography, Button, Paper } from "@mui/material";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDiscord } from "@fortawesome/free-brands-svg-icons";
 import siteConfig from "@/config/siteConfig";

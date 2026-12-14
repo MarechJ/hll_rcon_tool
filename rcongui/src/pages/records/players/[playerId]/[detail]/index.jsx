@@ -11,7 +11,7 @@ import {
   Stack,
 } from '@mui/material';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
-import { useParams, useOutletContext, Form, useSearchParams, useSubmit, useRevalidator } from 'react-router-dom';
+import { useParams, useOutletContext, Form, useSearchParams, useSubmit, useRevalidator } from 'react-router';
 import {
   DetailCard,
   ScrollableContent,

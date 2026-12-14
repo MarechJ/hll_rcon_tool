@@ -6,7 +6,7 @@ import {
   mapsManagerQueryKeys,
 } from "../../queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLoaderData, useRouteLoaderData } from "react-router-dom";
+import { useLoaderData, useRouteLoaderData } from "react-router";
 import { toast } from "react-toastify";
 import { SortableRotationList } from "./SortableRotationList";
 import { MapBuilderListItem } from "../../MapListItem";

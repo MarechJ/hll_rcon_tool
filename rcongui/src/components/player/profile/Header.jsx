@@ -1,6 +1,6 @@
 import { OnlineStatusBadge, ProfileHeader } from "./styled";
 import { Avatar, Box, Typography, Stack } from "@mui/material";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import CopyableText from "@/components/shared/CopyableText";
 import PlatformChip from "./Platform";
 import CountryChip from "./Country";

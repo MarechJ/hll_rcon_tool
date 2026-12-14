@@ -15,7 +15,7 @@ import SaveIcon from "@mui/icons-material/Save";
 import VideoCamIcon from "@mui/icons-material/Videocam";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { useLoaderData } from "react-router-dom";
+import { useLoaderData } from "react-router";
 import { cmd } from "@/utils/fetchUtils";
 import { toast } from "react-toastify";
 import { ToggleInput } from "../components";

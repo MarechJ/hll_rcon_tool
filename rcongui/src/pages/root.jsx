@@ -3,7 +3,7 @@ import { Container, Box, Stack, alpha } from "@mui/material";
 import AppNavbar from "@/components/layout/AppNavbar";
 import Header from "@/components/layout/Header";
 import SideMenu from "@/components/layout/SideMenu";
-import { Outlet, redirect } from "react-router-dom";
+import { Outlet, redirect } from "react-router";
 import { cmd } from "@/utils/fetchUtils";
 import "react-toastify/dist/ReactToastify.css";
 import { ActionDialogProvider } from "@/hooks/useActionDialog";

@@ -1,6 +1,6 @@
 import dayjs from "dayjs";
 import LocalizedFormat from "dayjs/plugin/localizedFormat";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { Box, Button, Typography } from "@mui/material";
 import { getGameDuration } from "@/utils/lib";
 import { SortableHeader } from "@/components/table/styles";

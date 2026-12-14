@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import Box from "@mui/material/Box";
-import { Form, json, useActionData, useLoaderData } from "react-router-dom";
+import { Form, data as routerData, useActionData, useLoaderData } from "react-router";
 import {
   Button,
   InputBase,
@@ -75,7 +75,7 @@ export const action = async ({ request }) => {
   switch (intent) {
     case INTENT.CREATE:
       if (!hasTitle || !hasContent) {
-        throw json(
+        throw routerData(
           {
             message: "Missing title or content message attributes.",
             error: "Form error",
@@ -91,11 +91,11 @@ export const action = async ({ request }) => {
           category,
         },
       });
-      return json({ intent, message: { ...data.arguments, id: data.result } });
+      return { intent, message: { ...data.arguments, id: data.result } };
 
     case INTENT.UPDATE:
       if (!hasTitle || !hasContent || !id) {
-        throw json(
+        throw routerData(
           {
             message: "Missing title, content or id message attributes.",
             error: "Form error",
@@ -112,11 +112,11 @@ export const action = async ({ request }) => {
           category,
         },
       });
-      return json({ intent, message: data.arguments });
+      return { intent, message: data.arguments };
 
     case INTENT.DELETE:
       if (!id) {
-        throw json(
+        throw routerData(
           {
             message: "Missing id message attributes.",
             error: "Form error",
@@ -126,7 +126,7 @@ export const action = async ({ request }) => {
         );
       }
       data = await cmd.DELETE_MESSAGE_TEMPLATE({ payload: { id } });
-      return json({ intent, message: data.arguments });
+      return { intent, message: data.arguments };
 
     default:
       throw new Error("Invalid intent");

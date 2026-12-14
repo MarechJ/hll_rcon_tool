@@ -6,7 +6,7 @@ import ListSubheader from "@mui/material/ListSubheader";
 import Select, { selectClasses } from "@mui/material/Select";
 import { styled } from "@mui/material/styles";
 import { useGlobalStore } from "@/stores/global-state";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { Skeleton } from "@mui/material";
 
 const Avatar = styled(MuiAvatar)(({ theme }) => ({

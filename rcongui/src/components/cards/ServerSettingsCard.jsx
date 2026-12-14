@@ -9,7 +9,7 @@ import {
   Box,
   Grid2 as Grid,
 } from "@mui/material";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import SettingsIcon from '@mui/icons-material/Settings';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';

@@ -1,4 +1,4 @@
-import { Outlet } from "react-router-dom";
+import { Outlet } from "react-router";
 
 /**
  * Maps Manager component that serves as a container for all map-related functionality

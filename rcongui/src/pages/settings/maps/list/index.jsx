@@ -1,4 +1,4 @@
-import { useRouteLoaderData } from "react-router-dom";
+import { useRouteLoaderData } from "react-router";
 import { useState } from "react";
 import { Box, Stack, styled, Typography } from "@mui/material";
 import { MapList } from "../MapList";
