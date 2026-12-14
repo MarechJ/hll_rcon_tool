@@ -18,7 +18,7 @@ def remove_expired_vips(rcon_hook: Rcon, webhook_url: HttpUrl | None = None):
     logger.info("Checking for expired VIPs")
 
     count = 0
-    server_number = get_server_number()
+    server_number = int(get_server_number())
     with enter_session() as session:
         expired_vips: list[PlayerVIP] = (
             session.query(PlayerVIP)
@@ -84,7 +84,7 @@ def remove_expired_vips(rcon_hook: Rcon, webhook_url: HttpUrl | None = None):
                     session.query(PlayerVIP)
                     .filter(
                         PlayerVIP.player_id_id == player.id,
-                        PlayerVIP.server_number == get_server_number(),
+                        PlayerVIP.server_number == int(get_server_number()),
                     )
                     .one_or_none()
                 )
