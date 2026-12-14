@@ -18,7 +18,6 @@ from importlib.metadata import PackageNotFoundError, version
 
 import sentry_sdk
 from pydantic import ValidationError
-from sentry_sdk import configure_scope
 from sentry_sdk.integrations.django import DjangoIntegration
 from sentry_sdk.integrations.logging import LoggingIntegration
 
@@ -102,9 +101,7 @@ if dsn := os.getenv("SENTRY_DSN"):
         environment=os.getenv("ENV", ENVIRONMENT),
         send_default_pii=True,
     )
-
-with configure_scope() as scope:
-    scope.set_extra("instance", ENVIRONMENT)
+    sentry_sdk.get_global_scope().set_extra("instance", ENVIRONMENT)
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
