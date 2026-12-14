@@ -13,7 +13,7 @@ def test_lake_balaton_layers(environment, mode):
     assert layer.map.pretty_name == "Lake Balaton"
     assert layer.map.allies.name == "rus"
     assert layer.environment == Environment(environment)
-    assert layer.image_name == "unknown.webp"
+    assert layer.image_name == f"lakebalaton-{environment}.webp"
     assert layer.game_mode == (
         GameMode.OFFENSIVE if mode.startswith("offensive") else GameMode(mode)
     )
