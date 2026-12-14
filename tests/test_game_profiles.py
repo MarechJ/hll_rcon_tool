@@ -337,7 +337,7 @@ def test_khe_sanh_metadata_images_and_variable_objective_counts():
     layer = HLLV_PROFILE.parse_layer("wdevg_warfare_day")
 
     assert layer.map.pretty_name == "Khe Sanh"
-    assert layer.image_name == "wdevg-day.webp"
+    assert layer.image_name == "wdevg-rain.webp"
     assert [len(row) for row in ctl.get_objective_rows(layer.id)] == [1, 2, 4, 2, 1]
 
 
