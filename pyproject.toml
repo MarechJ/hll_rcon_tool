@@ -27,7 +27,7 @@ dependencies = [
     "pydantic==2.14.3",
     "python-dateutil==3.0.0",
     "pytz>=2026.6",
-    "redis==8.1.0",
+    "redis==8.2.0",
     "requests==2.34.2",
     "rq==2.12.0",
     "rq-scheduler==0.14.0",
@@ -53,7 +53,7 @@ dev = [
     "cachetools==8.0.5",
     "pytest==9.1.1",
     "ruff==0.17.4",
-    "fakeredis==2.40.0",
+    "fakeredis==2.41.0",
     "pre-commit>=4.7.0",
 ]
 
