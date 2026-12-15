@@ -1,5 +1,6 @@
 import pathlib
 import sys
+import threading
 import time
 from collections import defaultdict
 from collections.abc import Generator
@@ -55,14 +56,36 @@ MESSAGE_KEYS = (
 )
 SERVER_NUMBER = int(get_server_number())
 
+SCOREBOARD_DB_PATH = pathlib.Path("/scoreboard_db") / "scoreboard.db"
+
+_ENGINE: Engine | None = None
+_ENGINE_LOCK = threading.Lock()
+
 
 class Base(DeclarativeBase):
     pass
 
 
+def get_engine() -> Engine:
+    global _ENGINE
+
+    if _ENGINE is not None:
+        return _ENGINE
+
+    with _ENGINE_LOCK:
+        if _ENGINE is None:
+            engine = create_engine(
+                f"sqlite:///file:{SCOREBOARD_DB_PATH}?mode=rwc&uri=true", echo=False
+            )
+            Base.metadata.create_all(engine)
+            _ENGINE = engine
+
+    return _ENGINE
+
+
 @contextmanager
 def enter_session() -> Generator[Session, None, None]:
-    with Session(bind=ENGINE) as session:
+    with Session(bind=get_engine()) as session:
         session.begin()
         try:
             yield session
@@ -570,7 +593,7 @@ def run():
 
 
 if __name__ == "__main__":
-    VOLUME_PATH = pathlib.Path("/scoreboard_db")
+    VOLUME_PATH = SCOREBOARD_DB_PATH.parent
 
     if not VOLUME_PATH.exists():
         logger.fatal(
@@ -578,14 +601,9 @@ if __name__ == "__main__":
         )
         sys.exit(-1)
 
-    DB_PATH = pathlib.Path("/scoreboard_db") / pathlib.Path("./scoreboard.db")
-    ENGINE: Engine = create_engine(
-        f"sqlite:///file:{DB_PATH}?mode=rwc&uri=true", echo=False
-    )
-
     try:
         logger.info("Attempting to start scoreboard")
-        Base.metadata.create_all(ENGINE)
+        get_engine()
         run()
     except Exception:
         logger.exception("scoreboard failed unexpectedly")
