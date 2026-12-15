@@ -133,7 +133,7 @@ def download_vips(request):
         players = (
             session.query(PlayerID)
             .join(PlayerVIP)
-            .filter(PlayerVIP.server_number == get_server_number())
+            .filter(PlayerVIP.server_number == int(get_server_number()))
             .all()
         )
         for player in players:

@@ -634,7 +634,7 @@ class Rcon(ServerCtl):
 
         vip_expirations: dict[str, datetime]
         with enter_session() as session:
-            server_number = get_server_number()
+            server_number = int(get_server_number())
 
             players: list[PlayerVIP] = (
                 session.query(PlayerVIP)
@@ -663,7 +663,7 @@ class Rcon(ServerCtl):
         with invalidates(Rcon.get_vip_ids):
             result = super().remove_vip(player_id)
 
-        server_number = get_server_number()
+        server_number = int(get_server_number())
         with enter_session() as session:
             player: PlayerID | None = (
                 session.query(PlayerID)
@@ -707,7 +707,7 @@ class Rcon(ServerCtl):
         # https://docs.python.org/3.8/library/datetime.html#datetime.MAXYEAR
         # https://www.postgresql.org/docs/12/datatype-datetime.html
 
-        server_number = get_server_number()
+        server_number = int(get_server_number())
         # If we're unable to parse the date, treat them as indefinite VIPs
         expiration_date: str | datetime
         try:
