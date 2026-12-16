@@ -32,7 +32,7 @@ dependencies = [
     "rq==2.12.0",
     "rq-scheduler==0.14.0",
     "sentry-sdk[django]==3.0.2",
-    "simplejson==4.2.0",
+    "simplejson==4.3.0",
     "sqlalchemy==2.1.8",
     "steam==1.4.4",
     "supervisor>=4.3.0",
