@@ -130,27 +130,18 @@ def run_live_stats_refresh() -> None:
 
 
 def run_scoreboard() -> None:
-    import pathlib as scoreboard_pathlib
-
-    from sqlalchemy import create_engine
-
-    from rcon.scoreboard import Base
+    from rcon.scoreboard import SCOREBOARD_DB_PATH, get_engine
     from rcon.scoreboard import run as scoreboard_run
 
-    volume_path = scoreboard_pathlib.Path("/scoreboard_db")
-    if not volume_path.exists():
+    if not SCOREBOARD_DB_PATH.parent.exists():
         logger.fatal(
             "Your scoreboard volume is not configured correctly in your compose.yaml file."
         )
         sys.exit(-1)
 
-    db_path = scoreboard_pathlib.Path("/scoreboard_db") / scoreboard_pathlib.Path(
-        "./scoreboard.db"
-    )
-    engine = create_engine(f"sqlite:///file:{db_path}?mode=rwc&uri=true", echo=False)
     try:
         logger.info("Attempting to start scoreboard")
-        Base.metadata.create_all(engine)
+        get_engine()
         scoreboard_run()
     except Exception:
         logger.exception("scoreboard failed unexpectedly")
