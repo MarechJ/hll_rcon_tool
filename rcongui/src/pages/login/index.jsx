@@ -13,10 +13,10 @@ import {
   useSubmit,
   useActionData,
   useLoaderData,
-} from "react-router-dom";
+} from "react-router";
 import { useForm, Controller } from "react-hook-form";
 import { createTheme, ThemeProvider, styled } from "@mui/material/styles";
-import { redirect } from "react-router-dom";
+import { redirect } from "react-router";
 import { cmd } from "@/utils/fetchUtils";
 import {useEffect, useState} from "react";
 import getDefaultTheme from "@/themes/default/getDefaultTheme";

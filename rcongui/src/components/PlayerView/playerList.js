@@ -20,7 +20,7 @@ import { Map } from "immutable";
 import { getName } from "country-list";
 import Popover from "@mui/material/Popover";
 import Typography from "@mui/material/Typography";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink } from "react-router";
 import {
   Avatar,
   Badge,

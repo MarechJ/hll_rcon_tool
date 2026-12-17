@@ -1,6 +1,6 @@
 import React from "react";
 import { Divider, Grid2 as Grid, Stack, Typography } from "@mui/material";
-import { useLoaderData } from "react-router-dom";
+import { useLoaderData } from "react-router";
 import { DynamicWeatherSettings, SliderTimer } from "../components";
 import { cmd } from "@/utils/fetchUtils";
 import SelfImprovementIcon from "@mui/icons-material/SelfImprovement";

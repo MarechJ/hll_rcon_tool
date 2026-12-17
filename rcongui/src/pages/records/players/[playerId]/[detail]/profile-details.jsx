@@ -10,7 +10,7 @@ import {
   Stack,
   Grid2 as Grid,
 } from "@mui/material";
-import { useOutletContext } from "react-router-dom";
+import { useOutletContext } from "react-router";
 import EditIcon from "@mui/icons-material/Edit";
 import { useEditSoldierModal } from "@/hooks/useEditSoldierModal";
 import MilitaryTechIcon from "@mui/icons-material/MilitaryTech";

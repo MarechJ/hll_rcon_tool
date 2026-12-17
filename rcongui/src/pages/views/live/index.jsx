@@ -3,7 +3,7 @@ import { cmd } from "@/utils/fetchUtils";
 import { columns as playersColumns } from "./players-columns";
 import { Header } from "@/components/game/Header";
 import { extractPlayers, extractTeamState } from "@/utils/extractPlayers";
-import { useLoaderData } from "react-router-dom";
+import { useLoaderData } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import PlayersTable from "./players-table";
 import LogsTable from "./logs-table";

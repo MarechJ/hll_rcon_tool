@@ -3,7 +3,6 @@ import {
     execute,
   } from "@/utils/fetchUtils";
   import {  toast } from "react-toastify";
-  import { defer } from "react-router-dom";
 import PlayerProfilePage from './index';
 import PlayerDetailView from './[detail]';
 
@@ -48,11 +47,11 @@ const fetchResource = async (url, errorMessage) => {
     }
   
     // Return a deferred object to allow data to load in parallel
-    return defer({
+    return {
       profile,
       messages,
       numSessions,
-    });
+    };
   };
   
   export const action = async ({ request }) => {

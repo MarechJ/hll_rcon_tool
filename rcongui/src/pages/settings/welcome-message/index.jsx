@@ -1,5 +1,5 @@
 import {Suspense, useEffect, useMemo, useState} from "react";
-import { Await, defer, Link, useLoaderData, useSubmit } from "react-router-dom";
+import { Await, Link, useLoaderData, useSubmit } from "react-router";
 import { cmd } from "@/utils/fetchUtils";
 import { AsyncClientError } from "@/components/shared/AsyncClientError";
 import {
@@ -26,7 +26,7 @@ export const loader = async () => {
   const templates = cmd.GET_MESSAGE_TEMPLATES({
     params: { category: TEMPLATE_CATEGORY.WELCOME },
   });
-  return defer({ message: message ?? "", templates });
+  return { message: message ?? "", templates };
 };
 
 export const action = async ({ request }) => {

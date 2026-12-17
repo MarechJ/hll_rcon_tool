@@ -1,4 +1,4 @@
-import { RouterProvider } from 'react-router-dom';
+import { RouterProvider } from 'react-router/dom';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import relativeTimePlugin from 'dayjs/plugin/relativeTime';
@@ -39,7 +39,7 @@ const App = () => {
       <QueryClientProvider client={queryClient}>
         <AppTheme selectedScheme={colorScheme}>
           <CssBaseline enableColorScheme />
-          <RouterProvider router={adminRouter} />
+          <RouterProvider router={adminRouter} useTransitions={false} />
           <ReactQueryDevtools initialIsOpen={false} />
         </AppTheme>
         <TitleManager />

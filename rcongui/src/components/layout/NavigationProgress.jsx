@@ -1,5 +1,5 @@
 import { LinearProgress } from "@mui/material";
-import { useNavigation } from "react-router-dom";
+import { useNavigation } from "react-router";
 
 const NavigationProgress = () => {
   const navigation = useNavigation();
