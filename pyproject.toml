@@ -19,7 +19,7 @@ dependencies = [
     "django-ratelimit>=4.1.0",
     "gunicorn>=27.0.1",
     "hllrcon>=2.1.1.1",
-    "httpx==0.28.1",
+    "httpx==0.29.0",
     "humanize==4.17.0",
     "orjson==3.13.0",
     "psutil==7.2.2",
