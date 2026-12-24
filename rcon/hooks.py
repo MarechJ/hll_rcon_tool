@@ -375,23 +375,26 @@ def handle_new_match_start(rcon: Rcon, struct_log):
         )
     finally:
         prev_map = MapsHistory()[1]
-        vm = VoteMap()
-        if vm.enabled:
-            logger.info("MATCH START: Restarting votemap")
-            vm.record_result(prev_map)
-            send_to_discord_audit(
-                command_name="on_match_start",
-                message=vm.get_result_message(),
-                md_escape_message=False,
-                flatten=False,
-            )
-            vm.restart()
-            vm.send_reminder(force=vm.config.remind_on_match_start)
         try:
-            first_job = save_missing_match_logs_worker(prev_map)
-            record_stats_worker(prev_map, first_job)
-        except Exception:
-            logger.exception("Unexpected error while running stats worker")
+            vm = VoteMap()
+            if vm.enabled:
+                logger.info("MATCH START: Restarting votemap")
+                vm.record_result(prev_map)
+                send_to_discord_audit(
+                    command_name="on_match_start",
+                    message=vm.get_result_message(),
+                    md_escape_message=False,
+                    flatten=False,
+                )
+                vm.restart()
+                vm.send_reminder(force=vm.config.remind_on_match_start)
+        finally:
+            # VoteMap failures must not prevent finalizing the previous match.
+            try:
+                first_job = save_missing_match_logs_worker(prev_map)
+                record_stats_worker(prev_map, first_job)
+            except Exception:
+                logger.exception("Unexpected error while running stats worker")
 
 
 @on_match_end
