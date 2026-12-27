@@ -32,7 +32,7 @@ from rcon.types import (
 )
 from rcon.user_config.rcon_server_settings import RconServerSettingsUserConfig
 from rcon.user_config.utils import InvalidKeysConfigurationError
-from rcon.utils import MapsHistory
+from rcon.utils import MapsHistory, parse_port
 from rconweb.settings import TAG_VERSION
 
 from .audit_log import auto_record_audit, record_audit
@@ -136,10 +136,8 @@ def get_public_info(request):
     name: PublicInfoNameType = {
         "name": rcon_api.get_name(),
         "short_name": config.short_name,
-        "public_stats_port": int(public_stats_port) if public_stats_port else None,
-        "public_stats_port_https": (
-            int(public_stats_port_https) if public_stats_port_https else None
-        ),
+        "public_stats_port": parse_port(public_stats_port),
+        "public_stats_port_https": parse_port(public_stats_port_https),
     }
 
     res: PublicInfoType = {
