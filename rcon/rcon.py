@@ -301,7 +301,7 @@ class Rcon(ServerCtl):
             steam_id_64s=[k for k in player_ids]
         )
 
-        vip_player_ids = {v[PLAYER_ID] for v in super().get_vip_ids()}
+        vip_player_ids = {v[PLAYER_ID] for v in self.get_vip_ids()}
         profiles = {
             p[PLAYER_ID]: p
             for p in get_profiles([player_id for player_id in player_ids])
