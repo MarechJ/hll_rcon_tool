@@ -20,7 +20,7 @@ import {
 } from "@tanstack/react-query";
 import { vipMutationOptions, vipQueryOptions } from "@/queries/vip-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLoaderData } from "react-router-dom";
+import { useLoaderData } from "react-router";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import {

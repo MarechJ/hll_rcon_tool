@@ -25,7 +25,7 @@ import AutorenewIcon from "@mui/icons-material/Autorenew";
 import AnnouncementIcon from "@mui/icons-material/Announcement";
 import AddIcon from "@mui/icons-material/Add";
 import PauseCircleOutlineIcon from "@mui/icons-material/PauseCircleOutline";
-import { useLoaderData } from "react-router-dom";
+import { useLoaderData } from "react-router";
 import { toast } from "react-toastify";
 import dayjs from "dayjs";
 import { useState } from "react";

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router";
 import { Box, CircularProgress, Typography } from "@mui/material";
 import SettingsIcon from "@mui/icons-material/Settings";
 import { AuthError, cmd } from "@/utils/fetchUtils";

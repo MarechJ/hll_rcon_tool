@@ -16,7 +16,7 @@ import { cmd } from "@/utils/fetchUtils";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import localizedFormat from "dayjs/plugin/localizedFormat";
-import { Form, useLoaderData } from "react-router-dom";
+import { Form, useLoaderData } from "react-router";
 
 dayjs.extend(relativeTime);
 dayjs.extend(localizedFormat);

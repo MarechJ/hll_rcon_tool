@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { MapObjectivesPicker } from "../MapObjectivesPicker";
-import { useLoaderData } from "react-router-dom";
+import { useLoaderData } from "react-router";
 import {
   flip,
   generateObjectivesGrid,

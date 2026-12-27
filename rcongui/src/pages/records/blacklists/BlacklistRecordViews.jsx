@@ -20,7 +20,7 @@ import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import TimerOffIcon from "@mui/icons-material/TimerOff";
 import AnnouncementIcon from "@mui/icons-material/Announcement";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink } from "react-router";
 import { useMemo, useState } from "react";
 import moment from "moment";
 import {

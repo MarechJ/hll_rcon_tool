@@ -2,7 +2,7 @@
 // It is used in the Tabs component to create a tab that links to a page
 
 import { Tab } from "@mui/material";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 export function NavLinkTab({ label, to, ...props }) {
   return (

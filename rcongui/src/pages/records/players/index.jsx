@@ -6,7 +6,7 @@ import {
   Typography,
   Divider,
 } from "@mui/material";
-import { useLoaderData, useNavigation } from "react-router-dom";
+import { useLoaderData, useNavigation } from "react-router";
 import { useMemo, useState, memo, useCallback, useEffect } from "react";
 import PlayerCard from "@/components/shared/card/PlayerCard";
 import NavPagination from "@/pages/stats/games/nav-pagination";

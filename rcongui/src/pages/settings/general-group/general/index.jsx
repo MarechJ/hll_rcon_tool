@@ -10,7 +10,7 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import HowToVoteIcon from "@mui/icons-material/HowToVote";
 import RuleIcon from "@mui/icons-material/Rule";
 import { cmd } from "@/utils/fetchUtils";
-import { useLoaderData } from "react-router-dom";
+import { useLoaderData } from "react-router";
 import {
   AutoVotekickSetting,
   GENERAL_KEY,

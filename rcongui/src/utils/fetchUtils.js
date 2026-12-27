@@ -1,6 +1,6 @@
 import { runtimeConfig } from "@/config/runtimeConfig";
 import { GAMES } from "@/constants/games";
-import { json } from "react-router-dom";
+import { data as routerData } from "react-router";
 import { toast } from "react-toastify";
 
 const CRCON_API = `${process.env.REACT_APP_API_URL}`;
@@ -49,7 +49,7 @@ async function requestFactory({
     return await handleFetchResponse(req, res, cmd);
   } catch (error) {
     if (throwRouteError) {
-      throw json(error, { status: error.status, statusText: error.message || error.text });
+      throw routerData(error, { status: error.status, statusText: error.message || error.text });
     }
     throw error;
   }
@@ -306,7 +306,7 @@ export function handleHttpError(error) {
       break;
   }
 
-  throw json(errorObject, init);
+  throw routerData(errorObject, init);
 }
 
 class AuthError extends Error {

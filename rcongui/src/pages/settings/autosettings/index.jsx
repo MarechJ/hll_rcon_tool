@@ -4,7 +4,7 @@ import {cmd} from "@/utils/fetchUtils";
 import {TEMPLATE_CATEGORY} from "@/utils/lib";
 import {Alert, Autocomplete, Box, Button, Paper, Skeleton, TextField, Stack, useTheme} from "@mui/material";
 import {lazy, Suspense, useEffect, useState} from "react";
-import {Await, defer, json, useActionData, useLoaderData, useSubmit,} from "react-router-dom";
+import { Await, data as routerData, useActionData, useLoaderData, useSubmit } from "react-router";
 import {AsyncClientError} from "@/components/shared/AsyncClientError";
 
 const Editor = lazy(() => import("@monaco-editor/react"));
@@ -21,11 +21,11 @@ export const loader = async () => {
   const templates = cmd.GET_MESSAGE_TEMPLATES({
     params: {category: TEMPLATE_CATEGORY.AUTO_SETTINGS},
   });
-  return defer({
+  return {
     service: services.find((service) => service.name === "auto_settings"),
     autosettings,
     templates,
-  });
+  };
 };
 
 export const action = async ({request}) => {
@@ -43,7 +43,7 @@ export const action = async ({request}) => {
         result = await cmd.TOGGLE_SERVICE({payload: data});
         break;
       default:
-        return json(
+        return routerData(
           {
             error: "InvalidIntent",
           },
@@ -51,7 +51,7 @@ export const action = async ({request}) => {
         );
     }
   } catch (error) {
-    return json(
+    return routerData(
       {
         error: error,
       },

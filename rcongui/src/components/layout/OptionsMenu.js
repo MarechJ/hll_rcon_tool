@@ -9,7 +9,7 @@ import ListItemIcon, { listItemIconClasses } from '@mui/material/ListItemIcon';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
 import MenuButton from './MenuButton';
-import {useSubmit} from 'react-router-dom';
+import {useSubmit} from 'react-router';
 import {Fragment, useState} from "react";
 
 const MenuItem = styled(MuiMenuItem)({
