@@ -1,6 +1,8 @@
 import logging
 
-from rcon.models import enter_session
+from sqlalchemy import select
+
+from rcon.models import UserConfig, enter_session
 from rcon.user_config import auto_settings
 from rcon.user_config.auto_broadcast import AutoBroadcastUserConfig
 from rcon.user_config.auto_kick import AutoVoteKickUserConfig
@@ -46,6 +48,18 @@ def seed_default_config():
     logger.info("Seeding DB")
     try:
         with enter_session() as sess:
+            from rcon.user_config.utils import get_user_config_server_number
+            from rcon.vip import initialize_default_vip_list
+
+            server_number = get_user_config_server_number()
+            new_server = (
+                sess.scalar(
+                    select(UserConfig.id)
+                    .where(UserConfig.server_number == server_number)
+                    .limit(1)
+                )
+                is None
+            )
             auto_settings.AutoSettingsConfig().seed_db(sess)
             AdminPingWebhooksUserConfig.seed_db(sess)
             AuditWebhooksUserConfig.seed_db(sess)
@@ -79,6 +93,7 @@ def seed_default_config():
             VoteMapUserConfig.seed_db(sess)
             WatchKillRateUserConfig.seed_db(sess)
             WatchlistWebhooksUserConfig.seed_db(sess)
+            initialize_default_vip_list(sess, server_number, new_server=new_server)
 
     except Exception:
         logger.exception("Failed to seed DB")

@@ -21,7 +21,6 @@ import PersonIcon from "@mui/icons-material/Person";
 import { useMemo, useState } from "react";
 import { useEditAccountModal } from "@/hooks/useEditAccountModal";
 import { useEditSoldierModal } from "@/hooks/useEditSoldierModal";
-
 /**
  * Displays a menu of actions that the user can perform on a player.
  * The provided actions are filtered based on the user's permissions.
@@ -61,59 +60,61 @@ export function ActionMenu({
   );
 
   return (
-    <Menu
-      id="long-menu"
-      anchorEl={anchorEl}
-      open={open}
-      onClose={handleClose}
-      sx={{ maxHeight: (theme) => theme.typography.pxToRem(500) }}
-    >
-      {withProfile && !Array.isArray(recipients) && (
-        <>
-          <MenuItem onClick={handleProfileClick} dense>
-            <ListItemIcon>
-              <PersonIcon />
-            </ListItemIcon>
-            View Profile
-          </MenuItem>
-          <MenuItem onClick={openSoldierModal} dense>
-            <ListItemIcon>
-              <MilitaryTechIcon />
-            </ListItemIcon>
-            Edit Soldier
-          </MenuItem>
-          <MenuItem onClick={openAccountModal} dense>
-            <ListItemIcon>
-              <AssignmentIndIcon />
-            </ListItemIcon>
-            Edit Account
-          </MenuItem>
-        </>
-      )}
-      {withProfile && !Array.isArray(recipients) && <Divider />}
-      {filteredActionList.map((action) => (
-        <MenuItem
-          key={action.name}
-          onClick={(event) => handleActionClick(action, event)}
-          dense
-        >
-          <ListItemIcon>
-            <action.icon />
-          </ListItemIcon>
-          <Typography
-            variant="inherit"
-            sx={{ textDecoration: action.deprecated ? "line-through" : "" }}
+    <>
+      <Menu
+        id="long-menu"
+        anchorEl={anchorEl}
+        open={open}
+        onClose={handleClose}
+        sx={{ maxHeight: (theme) => theme.typography.pxToRem(500) }}
+      >
+        {withProfile && !Array.isArray(recipients) && (
+          <>
+            <MenuItem onClick={handleProfileClick} dense>
+              <ListItemIcon>
+                <PersonIcon />
+              </ListItemIcon>
+              View Profile
+            </MenuItem>
+            <MenuItem onClick={openSoldierModal} dense>
+              <ListItemIcon>
+                <MilitaryTechIcon />
+              </ListItemIcon>
+              Edit Soldier
+            </MenuItem>
+            <MenuItem onClick={openAccountModal} dense>
+              <ListItemIcon>
+                <AssignmentIndIcon />
+              </ListItemIcon>
+              Edit Account
+            </MenuItem>
+          </>
+        )}
+        {withProfile && !Array.isArray(recipients) && <Divider />}
+        {filteredActionList.map((action) => (
+          <MenuItem
+            key={action.name}
+            onClick={(event) => handleActionClick(action, event)}
+            dense
           >
-            {action.name[0].toUpperCase() + action.name.slice(1)}
-          </Typography>
-        </MenuItem>
-      ))}
-      {filteredActionList.length === 0 && (
-        <MenuItem onClick={handleClose}>No actions available</MenuItem>
-      )}
-      {accountModal}
-      {soldierModal}
-    </Menu>
+            <ListItemIcon>
+              <action.icon />
+            </ListItemIcon>
+            <Typography
+              variant="inherit"
+              sx={{ textDecoration: action.deprecated ? "line-through" : "" }}
+            >
+              {action.name[0].toUpperCase() + action.name.slice(1)}
+            </Typography>
+          </MenuItem>
+        ))}
+        {filteredActionList.length === 0 && (
+          <MenuItem onClick={handleClose}>No actions available</MenuItem>
+        )}
+        {accountModal}
+        {soldierModal}
+      </Menu>
+    </>
   );
 }
 
@@ -237,7 +238,8 @@ export function ActionIconButton({
       <span>
         <IconButton
           key={action.name}
-          disabled={!hasPermission(user)}
+          aria-label={label || action.name}
+          disabled={!hasPermission(user)(action)}
           size="small"
           onClick={handleActionClick(action)}
           sx={{ opacity: action.deprecated ? 0.5 : 1 }}
@@ -252,11 +254,17 @@ export function ActionIconButton({
 
 function hasPermission(user) {
   return (action) => {
-    if (!user.is_superuser && action.permission) {
+    if (!user?.is_superuser && action.permission) {
       // example ["can_blacklist", "can_watch", "can_ban", "can_message", "can_comment"]
       // user needs to have all permissions in the array
-      return action.permission.every((perm) =>
-        user.permissions.some((userPerm) => userPerm.permission === perm)
+      return (
+        (!action.permissionAny ||
+          action.permissionAny.some((perm) =>
+            user?.permissions?.some((entry) => entry.permission === perm)
+          )) &&
+        action.permission.every((perm) =>
+          user?.permissions?.some((userPerm) => userPerm.permission === perm)
+        )
       );
     }
 

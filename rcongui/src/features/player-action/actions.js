@@ -20,7 +20,6 @@ import { MessageFormFields } from "@/features/player-action/forms/MessageFormFie
 import { PunishFormFields } from "@/features/player-action/forms/PunishFormFields";
 import { WatchFormFields } from "@/features/player-action/forms/WatchFormFields";
 import { ConfirmationOnly } from "@/features/player-action/forms/ConfirmationOnly";
-import { AddVipFormFields } from "@/features/player-action/forms/AddVipFormFields";
 import { TempBanFormFields } from "@/features/player-action/forms/TempBanFormFields";
 import { PermaBanFormFields } from "@/features/player-action/forms/PermaBanFormFields";
 import { AddFlagFormFields } from "@/features/player-action/forms/AddFlagFormFields";
@@ -41,17 +40,8 @@ const executeAction = (command) => async (payload) => {
   if ("player" in payload) {
     payload.name = payload.player;
   }
-  // v10.x.x 'add_vip' change param from 'name' to 'description'
   if (command === "add_admin") {
     payload.description = payload.player_name;
-  }
-  if (command === "add_vip") {
-    if ("prefix" in payload && "suffix" in payload) {
-      payload.description =
-        (payload.prefix ?? "") + payload.player_name + (payload.suffix ?? "");
-    } else {
-      payload.description = payload.player_name;
-    }
   }
   return await execute(command, payload);
 };
@@ -86,12 +76,12 @@ export const removeWatchAction = {
 };
 
 export const vipAction = {
-  name: "Add VIP",
-  description: "Add or Update VIP.",
-  component: AddVipFormFields,
+  name: "Manage VIP",
+  kind: "manage-vip",
+  description: "Add memberships or adjust VIP time for selected players.",
   icon: StarIcon,
-  execute: executeAction("add_vip"),
-  permission: ["can_add_vip"],
+  permission: ["can_view_vip_lists"],
+  permissionAny: ["can_add_vip_list_records", "can_change_vip_list_records"],
 };
 
 export const removeVipAction = {
@@ -290,7 +280,6 @@ export const generatePlayerActions = (
         watchAction,
         removeWatchAction,
         vipAction,
-        removeVipAction,
         blacklistAction,
         tempBanAction,
         permaBanAction,
@@ -303,7 +292,6 @@ export const generatePlayerActions = (
         watchAction,
         removeWatchAction,
         vipAction,
-        removeVipAction,
         blacklistAction,
         tempBanAction,
         permaBanAction,
@@ -344,6 +332,7 @@ export const Actions = {
   SendMessage: messageAction,
   AddWatch: watchAction,
   RemoveWatch: removeWatchAction,
+  ManageVIP: vipAction,
   AddVIP: vipAction,
   RemoveVIP: removeVipAction,
   SwitchPlayer: switchAction,

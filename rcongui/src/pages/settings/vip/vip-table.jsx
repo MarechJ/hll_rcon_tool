@@ -31,7 +31,13 @@ const VipTable = memo(
     isFetching,
     handleBulkRemove,
     editSelected,
+    readOnly = false,
+    canImport = false,
+    rowSelection: controlledSelection,
+    onRowSelectionChange,
+    onImportSelected,
   }) => {
+    const [selection, setSelection] = useState({});
     const [pagination, setPagination] = useState({
       pageIndex: 0,
       pageSize: 50,
@@ -47,6 +53,8 @@ const VipTable = memo(
     const table = useReactTable({
       data: data || [],
       columns,
+      getRowId: (row) => row.player_id,
+      onRowSelectionChange: onRowSelectionChange ?? setSelection,
       getCoreRowModel: getCoreRowModel(),
       getPaginationRowModel: getPaginationRowModel(),
       getSortedRowModel: getSortedRowModel(),
@@ -54,17 +62,17 @@ const VipTable = memo(
       onPaginationChange: setPagination,
       onGlobalFilterChange: setGlobalFilter,
       onColumnVisibilityChange: setColumnVisibility,
-      onFiltersChange: setColumnFilters,
+      onColumnFiltersChange: setColumnFilters,
       globalFilterFn: "includesString",
       state: {
         pagination,
         globalFilter,
         columnVisibility,
-        filters: columnFilters,
+        columnFilters,
+        rowSelection: controlledSelection ?? selection,
       },
     });
 
-    const rowsCount = table.getRowCount();
     const selectedRows = table.getSelectedRowModel().rows.length;
 
     return (
@@ -72,34 +80,49 @@ const VipTable = memo(
         component="section"
         sx={{ width: "100%", bgcolor: "background.paper" }}
       >
-        <Stack
-          direction="row"
-          alignItems="center"
-          spacing={1}
-          sx={{ width: "100%", p: 1 }}
-        >
-          <Button
-            disabled={selectedRows === 0 || isFetching}
-            variant="contained"
-            color="primary"
-            size="small"
-            onClick={() => editSelected(table)}
+        {!readOnly && (
+          <Stack
+            direction="row"
+            alignItems="center"
+            spacing={1}
+            sx={{ width: "100%", p: 1 }}
           >
-            Edit Selected
-          </Button>
-          <ConfirmButton
-            buttonText="Remove Selected"
-            title="Remove Selected VIPs?"
-            description={`Are you sure you want to remove ${selectedRows} selected VIP(s)?`}
-            onConfirm={() => handleBulkRemove(table)}
-            disabled={selectedRows === 0 || isFetching}
-            buttonProps={{
-              variant: "contained",
-              color: "error",
-              size: "small",
-            }}
-          />
-        </Stack>
+            <Button
+              disabled={selectedRows === 0 || isFetching}
+              variant="contained"
+              color="primary"
+              size="small"
+              onClick={() => editSelected(table)}
+            >
+              Edit Selected
+            </Button>
+            <ConfirmButton
+              buttonText="Remove Selected"
+              title="Remove Selected VIPs?"
+              description={`Are you sure you want to remove ${selectedRows} selected VIP(s)?`}
+              onConfirm={() => handleBulkRemove(table)}
+              disabled={selectedRows === 0 || isFetching}
+              buttonProps={{
+                variant: "contained",
+                color: "error",
+                size: "small",
+              }}
+            />
+          </Stack>
+        )}
+        {readOnly && canImport && selectedRows > 0 && (
+          <Stack direction="row" alignItems="center" gap={2} sx={{ p: 1 }}>
+            <Button
+              variant="contained"
+              size="small"
+              onClick={onImportSelected}
+              disabled={!selectedRows || isFetching}
+            >
+              Import selected VIPs
+            </Button>
+            <Typography variant="body2">{selectedRows} selected</Typography>
+          </Stack>
+        )}
         <TableToolbar>
           <Stack
             direction="row"
@@ -115,11 +138,7 @@ const VipTable = memo(
             />
             <Box sx={{ flexGrow: 1 }} />
             <StatusFilter
-              value={
-                table
-                  .getState()
-                  .columnFilters.find((filter) => filter.id === "status")?.value
-              }
+              value={table.getColumn("status")?.getFilterValue()}
               onChange={(value) => {
                 table.setColumnFilters([{ id: "status", value }]);
               }}
@@ -133,9 +152,15 @@ const VipTable = memo(
             spacing={2}
             sx={{ width: "100%", p: 1 }}
           >
-            <Typography variant="body2">
-              {selectedRows} / {rowsCount} selected
-            </Typography>
+            {!readOnly && (
+              <Typography variant="body2">{selectedRows} selected</Typography>
+            )}
+            {readOnly && (
+              <Typography variant="body2" color="text.secondary">
+                {table.getFilteredRowModel().rows.length} of {data?.length ?? 0}{" "}
+                VIPs shown
+              </Typography>
+            )}
             <Box sx={{ flexGrow: 1 }} />
             <TablePagination table={table} />
           </Stack>
@@ -149,19 +174,20 @@ const VipTable = memo(
 export const StatusFilter = ({ value, onChange }) => {
   return (
     <FormControl sx={{ minWidth: 120 }} size="small">
-      <InputLabel id="status-filter-label">Status</InputLabel>
+      <InputLabel id="status-filter-label">Membership</InputLabel>
       <Select
         labelId="status-filter-label"
         id="status-filter"
         value={value || ""}
-        label="Status"
+        label="Membership"
         onChange={(event) => onChange(event.target.value)}
       >
         <MenuItem value="">
-          <em>All</em>
+          <em>All VIPs</em>
         </MenuItem>
-        <MenuItem value="active">Active</MenuItem>
-        <MenuItem value="expired">Expired</MenuItem>
+        <MenuItem value="Managed">Managed</MenuItem>
+        <MenuItem value="Server only">Server only</MenuItem>
+        <MenuItem value="Not checked">Not checked</MenuItem>
       </Select>
     </FormControl>
   );
