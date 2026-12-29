@@ -5,7 +5,7 @@ target-version = ['py312']
 requires-python = ">=3.12"
 dependencies = [
     # Alembic does not use semantic versioning, so be careful with the version numbers https://alembic.sqlalchemy.org/en/latest/front.html#versioning-scheme
-    "alembic==1.20.0",
+    "alembic==1.20.1",
     "channels==4.3.2",
     "channels-redis==4.3.0",
     "click==8.5.1",
@@ -19,22 +19,22 @@ dependencies = [
     "django-cors-headers==4.9.0",
     "django-ratelimit>=4.1.0",
     "gunicorn>=27.0.1",
-    "hllrcon>=2.0.0.7",
-    "httpx==0.28.1",
-    "humanize==4.16.0",
+    "hllrcon>=2.1.1.1",
+    "httpx==0.29.0",
+    "humanize==4.17.0",
     "orjson==3.13.0",
     "psutil==7.2.2",
-    "psycopg[binary]>=3.3.9",
-    "pydantic==2.14.3",
-    "python-dateutil==3.0.0",
+    "psycopg[binary]>=3.3.10",
+    "pydantic==2.14.4",
+    "python-dateutil==4.0.0",
     "pytz>=2026.6",
-    "redis==8.1.0",
+    "redis==8.2.0",
     "requests==2.34.2",
     "rq==2.12.0",
     "rq-scheduler==0.14.0",
-    "sentry-sdk[django]==2.74.0",
-    "simplejson==4.2.0",
-    "sqlalchemy==2.1.8",
+    "sentry-sdk[django]==3.0.2",
+    "simplejson==4.3.0",
+    "sqlalchemy==2.1.10",
     "steam==1.4.4",
     "supervisor>=4.3.0",
 ]
@@ -51,10 +51,10 @@ discord-webhook = { git = "https://github.com/cemathey/python-discord-webhook", 
 
 [dependency-groups]
 dev = [
-    "cachetools==7.2.1",
-    "pytest==9.1.1",
-    "ruff==0.17.4",
-    "fakeredis==2.40.0",
+    "cachetools==8.0.5",
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+    "fakeredis==2.41.0",
     "pre-commit>=4.7.0",
 ]
 

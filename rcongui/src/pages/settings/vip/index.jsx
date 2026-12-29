@@ -22,7 +22,7 @@ import {
   HydrationBoundary,
   useQuery,
 } from "@tanstack/react-query";
-import { useLoaderData } from "react-router-dom";
+import { useLoaderData } from "react-router";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import vipColumns from "./vip-columns";

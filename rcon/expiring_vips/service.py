@@ -23,7 +23,7 @@ def remove_expired_vips(
     """Deactivate expired VIP List records and synchronize the gameserver."""
     logger.info("Checking for expired VIP List records")
 
-    server_number = get_server_number()
+    server_number = int(get_server_number())
     timestamp = datetime.now(tz=UTC)
     expired_records: list[tuple[str, str, datetime]] = []
 

@@ -33,7 +33,7 @@ def get_message_template_categories() -> list[MessageTemplateCategory]:
 def get_message_template(id: int) -> MessageTemplate | None:
     """Return the message template for the specified record if it exists"""
     with enter_session() as session:
-        stmt = select(MessageTemplate).where(MessageTemplate.id == id)
+        stmt = select(MessageTemplate).where(MessageTemplate.id == int(id))
         res = session.scalars(stmt).one_or_none()
         return res
 
@@ -102,7 +102,7 @@ def add_message_template(
 def delete_message_template(id: int) -> bool:
     """Delete a specific message template"""
     with enter_session() as session:
-        stmt = select(MessageTemplate).where(MessageTemplate.id == id)
+        stmt = select(MessageTemplate).where(MessageTemplate.id == int(id))
         res = session.scalars(stmt).one_or_none()
         if res:
             session.delete(res)
@@ -119,7 +119,7 @@ def edit_message_template(
     author: str = "CRCON",
 ) -> None:
     with enter_session() as session:
-        stmt = select(MessageTemplate).where(MessageTemplate.id == id)
+        stmt = select(MessageTemplate).where(MessageTemplate.id == int(id))
         res = session.scalars(stmt).one_or_none()
         if res:
             if title:

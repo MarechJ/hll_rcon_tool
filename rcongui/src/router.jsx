@@ -1,4 +1,4 @@
-import { createBrowserRouter, Link, Navigate } from "react-router-dom";
+import { createBrowserRouter, Link, Navigate } from "react-router";
 
 import Root from "./pages/root"
 import { loader as rootLoader } from "./pages/root"

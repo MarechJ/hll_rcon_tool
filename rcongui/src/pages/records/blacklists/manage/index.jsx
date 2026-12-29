@@ -18,7 +18,7 @@ import BlacklistListTile from "@/components/Blacklist/BlacklistListTile";
 import BlacklistListCreateDialog, {
   BlacklistListCreateButton,
 } from "@/components/Blacklist/BlacklistListCreateDialog";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { Fragment, useEffect, useState } from "react";
 
 const BlacklistLists = () => {

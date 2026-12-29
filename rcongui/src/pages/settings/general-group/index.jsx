@@ -1,7 +1,7 @@
 import { NavLinkTab } from "@/components/shared/NavLinkTab";
 import { Alert, Box, Tabs } from "@mui/material";
 import { useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation } from "react-router";
 
 function SettingsPage() {
   const [showAlert, setShowAlert] = useState(true);

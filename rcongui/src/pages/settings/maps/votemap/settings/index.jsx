@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLoaderData } from "react-router-dom";
+import { useLoaderData } from "react-router";
 import {
   mapsManagerMutationOptions,
   mapsManagerQueryKeys,

@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { gameQueryOptions } from "@/queries/game-query";
 import PlayersTable from "./game-table";

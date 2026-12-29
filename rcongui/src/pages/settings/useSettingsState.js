@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useRef } from "react";
-import { useActionData, useSubmit } from "react-router-dom";
+import { useActionData, useSubmit } from "react-router";
 
 export const useSettingsState = (initialSettings) => {
   const [pendingSettings, setPendingSettings] = useState(initialSettings);

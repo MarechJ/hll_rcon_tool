@@ -301,7 +301,7 @@ class Rcon(ServerCtl):
             steam_id_64s=[k for k in player_ids]
         )
 
-        vip_player_ids = {v[PLAYER_ID] for v in super().get_vip_ids()}
+        vip_player_ids = {v[PLAYER_ID] for v in self.get_vip_ids()}
         profiles = {
             p[PLAYER_ID]: p
             for p in get_profiles([player_id for player_id in player_ids])
@@ -595,19 +595,23 @@ class Rcon(ServerCtl):
             self._struct_ban(ban=x, type_=TEMP_BAN) for x in super().get_temp_bans()
         ]
 
+    def _get_ban_name(self, ban: dict) -> str:
+        raise NotImplementedError
+
     def _struct_ban(self, ban, type_) -> GameServerBanType:
         # '76561197984877751 : nickname "Dr.WeeD" banned for 2 hours on 2020.12.03-12.40.08 for "None" by admin "test"'
         # {'userId': '76561199200242461', 'userName': '', 'timeOfBanning': '2025-10-08T00:20:33.035Z', 'durationHours': 2, 'banReason': 'Test :)', 'adminName': 'Fragger'}
+        name = self._get_ban_name(ban)
         return {
             "type": type_,
-            "name": ban["userName"],
+            "name": name,
             PLAYER_ID: ban["userId"],
             # TODO FIX
             "timestamp": None,
             "ban_time": ban["timeOfBanning"],
             "reason": ban["banReason"],
             "by": ban["adminName"],
-            "raw": f'{ban["userId"]} : nickname "{ban["userName"]}" banned for {ban["durationHours"]} hours on {datetime.fromisoformat(ban["timeOfBanning"]):%Y.%m.%d-%H.%M.%S} for "{ban["banReason"]}" by admin "{ban["adminName"]}"',
+            "raw": f'{ban["userId"]} : nickname "{name}" banned for {ban["durationHours"]} hours on {datetime.fromisoformat(ban["timeOfBanning"]):%Y.%m.%d-%H.%M.%S} for "{ban["banReason"]}" by admin "{ban["adminName"]}"',
         }
 
     def get_bans(self) -> list[GameServerBanType]:
@@ -633,7 +637,7 @@ class Rcon(ServerCtl):
         from rcon.vip import get_effective_vip_records
 
         gameserver_vips: list[VipId] = super().get_vip_ids()
-        server_number = get_server_number()
+        server_number = int(get_server_number())
 
         with enter_session() as session:
             player_names = get_latest_player_names(
@@ -689,7 +693,7 @@ class Rcon(ServerCtl):
         from rcon.vip import deactivate_default_vip_record
         from rcon.vip_sync_runner import synchronize_gameserver_vips
 
-        server_number = get_server_number()
+        server_number = int(get_server_number())
         changed = deactivate_default_vip_record(
             player_id=player_id,
             server_number=server_number,
@@ -741,7 +745,7 @@ class Rcon(ServerCtl):
                     else parsed_expiration
                 )
 
-        server_number = get_server_number()
+        server_number = int(get_server_number())
         upsert_default_vip_record(
             player_id=player_id,
             server_number=server_number,
@@ -761,7 +765,7 @@ class Rcon(ServerCtl):
         from rcon.vip import deactivate_all_default_vip_records
         from rcon.vip_sync_runner import synchronize_gameserver_vips
 
-        server_number = get_server_number()
+        server_number = int(get_server_number())
         deactivate_all_default_vip_records(
             server_number=server_number,
         )
@@ -1668,6 +1672,9 @@ class Rcon(ServerCtl):
 
 
 class HLLRcon(Rcon, HLLServerCtl):
+    def _get_ban_name(self, ban: dict) -> str:
+        return ban.get("userName") or ""
+
     def _get_objective_rows_for_layer(self, layer: Layer) -> list[list[str]]:
         map_sectors = next(
             (
@@ -1675,7 +1682,7 @@ class HLLRcon(Rcon, HLLServerCtl):
                 for candidate in hllrcon.HLLLayer.all()
                 if candidate.map.id.casefold() == layer.map.id.casefold()
                 and len(candidate.sectors) == 5
-                and all(len(sector.capture_zones) == 3 for sector in candidate.sectors)
+                and all(len(sector.objectives) == 3 for sector in candidate.sectors)
             ),
             None,
         )
@@ -1684,7 +1691,7 @@ class HLLRcon(Rcon, HLLServerCtl):
                 f"Map for layer {layer.id!r} does not define a 5x3 sector layout"
             )
         return [
-            [capture_zone.strongpoint.name for capture_zone in sector.capture_zones]
+            [objective.name for objective in sector.objectives]
             for sector in map_sectors
         ]
 
@@ -1706,6 +1713,10 @@ class HLLRcon(Rcon, HLLServerCtl):
 
 
 class HLLVRcon(Rcon, HLLVServerCtl):
+    def _get_ban_name(self, ban: dict) -> str:
+        # Vietnam's ban payload uses lowercase username, unlike WW2.
+        return ban.get("username") or ""
+
     def _get_objective_rows_for_layer(self, layer: Layer) -> list[list[str]]:
         map_sectors = next(
             (
@@ -1713,16 +1724,16 @@ class HLLVRcon(Rcon, HLLVServerCtl):
                 for candidate in hllrcon.HLLVLayer.all()
                 if candidate.map.id.casefold() == layer.map.id.casefold()
                 and len(candidate.sectors) == 5
-                and all(len(sector.capture_zones) == 3 for sector in candidate.sectors)
+                and all(sector.objectives for sector in candidate.sectors)
             ),
             None,
         )
         if map_sectors is None:
             raise ValueError(
-                f"Map for layer {layer.id!r} does not define a 5x3 sector layout"
+                f"Map for layer {layer.id!r} does not define five populated sectors"
             )
         return [
-            [capture_zone.strongpoint.name for capture_zone in sector.capture_zones]
+            [objective.name for objective in sector.objectives]
             for sector in map_sectors
         ]
 

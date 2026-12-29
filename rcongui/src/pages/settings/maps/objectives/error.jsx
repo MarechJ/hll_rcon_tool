@@ -1,4 +1,4 @@
-import { useRouteError, NavLink } from "react-router-dom";
+import { useRouteError, NavLink } from "react-router";
 import { Stack, Typography, Button, Paper } from "@mui/material";
 
 export default function RouteError() {

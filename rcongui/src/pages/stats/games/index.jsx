@@ -2,7 +2,7 @@ import { useReactTable } from "@tanstack/react-table";
 import { GameListTable } from "./game-list-table";
 import { columns } from "./game-list-columns";
 import { cmd } from "@/utils/fetchUtils";
-import { useLoaderData, useSearchParams } from "react-router-dom";
+import { useLoaderData, useSearchParams } from "react-router";
 import {
   getCoreRowModel,
   getSortedRowModel,

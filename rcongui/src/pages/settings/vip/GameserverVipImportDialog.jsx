@@ -22,7 +22,7 @@ import {
   Typography,
 } from "@mui/material";
 import dayjs from "dayjs";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { cmd } from "@/utils/fetchUtils";
 import { queryClient } from "@/queryClient";
 import {

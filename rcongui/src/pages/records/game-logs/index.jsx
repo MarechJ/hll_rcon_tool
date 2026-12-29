@@ -27,7 +27,7 @@ import {
   useLoaderData,
   useNavigation,
   useSubmit,
-} from "react-router-dom";
+} from "react-router";
 import { logsColumns } from "./columns";
 import {
   getCoreRowModel,

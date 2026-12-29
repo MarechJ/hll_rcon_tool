@@ -1,6 +1,6 @@
 import { cmd } from "@/utils/fetchUtils";
 import { columns } from "../games/[gameId]/game-columns";
-import { useLoaderData } from "react-router-dom";
+import { useLoaderData } from "react-router";
 import {
   Stack,
   Typography,

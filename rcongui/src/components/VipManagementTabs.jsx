@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { Box, Button, Tab, Tabs } from "@mui/material";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router";
 const VipGuideDialog = lazy(() => import("./VipGuideDialog"));
 
 const VipManagementTabs = () => {

@@ -908,6 +908,17 @@ def strtobool(val) -> bool:
         raise ValueError(f"invalid truth value {val}")
 
 
+def parse_port(value: str | None) -> int | None:
+    """Return a port number from an env value, or None if it is unset or not a
+    plain integer (e.g. "127.0.0.1:7010", which disables the HTTP port)."""
+    if not value:
+        return None
+    try:
+        return int(value)
+    except ValueError:
+        return None
+
+
 def guess_map_from_log(
     log: StructuredLogLineWithMetaData, game_profile: GameProfile
 ) -> Layer:

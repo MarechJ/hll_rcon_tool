@@ -1,5 +1,5 @@
 import { Box, Tabs } from "@mui/material";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation } from "react-router";
 import { NavLinkTab } from "@/components/shared/NavLinkTab";
 
 /**

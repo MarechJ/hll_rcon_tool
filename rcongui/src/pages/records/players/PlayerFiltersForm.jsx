@@ -11,7 +11,7 @@ import {
   Skeleton,
   Typography,
 } from "@mui/material";
-import { Form, useNavigation, useSubmit } from "react-router-dom";
+import { Form, useNavigation, useSubmit } from "react-router";
 import { Autocomplete } from "@mui/material";
 import { CountryFlag } from "@/components/shared/CountryFlag";
 import { useState, Suspense, lazy } from "react";

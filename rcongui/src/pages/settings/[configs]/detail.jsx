@@ -1,11 +1,11 @@
 import {
   Form,
-  json,
+  data as routerData,
   useActionData,
   useLoaderData,
   useRevalidator,
   useSubmit,
-} from "react-router-dom";
+} from "react-router";
 import {lazy, Suspense, useEffect, useState} from "react";
 import { execute, get, handleHttpError } from "@/utils/fetchUtils";
 import { Box, Button, Stack, Typography, useTheme } from "@mui/material";
@@ -42,7 +42,7 @@ export const loader = async ({ params }) => {
 
     if (!details) throw new Error();
   } catch (error) {
-    throw json(
+    throw routerData(
       {
         message: "This config is not known.",
         error: error?.message,
@@ -55,7 +55,7 @@ export const loader = async ({ params }) => {
   try {
     note = await import(`../_data/${category}/${type}.js`);
   } catch (error) {
-    throw json(
+    throw routerData(
       {
         message: "Unable to locate the documentation file.",
         error: error?.message,
@@ -115,7 +115,7 @@ export const action = async ({ request }) => {
   const data = await response.json();
 
   if (!data || data.failed) {
-    throw json(
+    throw routerData(
       {
         message: "Server failed to validate config data.",
         error: data?.error,
