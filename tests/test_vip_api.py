@@ -1,13 +1,47 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
+import pytest
+from sqlalchemy import delete
+
 from rcon.api_commands import RconAPI
-from rcon.types import VipListSyncMethod
+from rcon.models import PlayerID, PlayerIdentityGame, enter_session
+from rcon.types import GameEnum, VipListSyncMethod
 
 
-def test_vip_list_api_crud(isolated_default_vip_lists):
+
+@pytest.fixture
+def observed_hllv_player_id():
+    """Create known Vietnam identities for VIP API tests."""
+    player_ids = []
+
+    def create_player():
+        player_id = "0002" + uuid4().hex[4:]
+        player = PlayerID(player_id=player_id)
+        player.game_observations.append(
+            PlayerIdentityGame(game=GameEnum.HLL_VIETNAM.value)
+        )
+        with enter_session() as session:
+            session.add(player)
+            session.commit()
+        player_ids.append(player_id)
+        return player_id
+
+    yield create_player
+
+    if player_ids:
+        with enter_session() as session:
+            session.execute(
+                delete(PlayerID).where(PlayerID.player_id.in_(player_ids))
+            )
+            session.commit()
+
+
+def test_vip_list_api_crud(
+    isolated_default_vip_lists, observed_hllv_player_id
+):
     api = object.__new__(RconAPI)
-    player_id = "0002" + uuid4().hex[4:]
+    player_id = observed_hllv_player_id()
     list_id = None
     target_list_id = None
     record_id = None
@@ -98,7 +132,7 @@ def test_vip_list_api_crud(isolated_default_vip_lists):
         assert bulk_moved[0]["notes"] == "Bulk edit through RconAPI"
 
         second_record = api.add_vip_list_record(
-            player_id="0002" + uuid4().hex[4:],
+            player_id=observed_hllv_player_id(),
             vip_list_id=list_id,
             description="Bulk delete API test",
             admin_name="pytest",
@@ -109,7 +143,7 @@ def test_vip_list_api_crud(isolated_default_vip_lists):
         assert api.get_player_vip_list_record(player_id, list_id) is None
 
         third_record = api.add_vip_list_record(
-            player_id="0002" + uuid4().hex[4:],
+            player_id=observed_hllv_player_id(),
             vip_list_id=list_id,
             description="Single delete API test",
             admin_name="pytest",
@@ -134,9 +168,10 @@ def test_vip_list_api_crud(isolated_default_vip_lists):
 
 def test_vip_list_record_upsert_reactivates_without_duplicate(
     isolated_default_vip_lists,
+    observed_hllv_player_id,
 ):
     api = object.__new__(RconAPI)
-    player_id = "0002" + uuid4().hex[4:]
+    player_id = observed_hllv_player_id()
     list_id = None
     record_id = None
 
