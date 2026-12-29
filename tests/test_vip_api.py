@@ -9,7 +9,6 @@ from rcon.models import PlayerID, PlayerIdentityGame, enter_session
 from rcon.types import GameEnum, VipListSyncMethod
 
 
-
 @pytest.fixture
 def observed_hllv_player_id():
     """Create known Vietnam identities for VIP API tests."""
@@ -31,15 +30,11 @@ def observed_hllv_player_id():
 
     if player_ids:
         with enter_session() as session:
-            session.execute(
-                delete(PlayerID).where(PlayerID.player_id.in_(player_ids))
-            )
+            session.execute(delete(PlayerID).where(PlayerID.player_id.in_(player_ids)))
             session.commit()
 
 
-def test_vip_list_api_crud(
-    isolated_default_vip_lists, observed_hllv_player_id
-):
+def test_vip_list_api_crud(isolated_default_vip_lists, observed_hllv_player_id):
     api = object.__new__(RconAPI)
     player_id = observed_hllv_player_id()
     list_id = None
