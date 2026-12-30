@@ -255,7 +255,6 @@ class Rcon(ServerCtl):
 
         self._config = config
         self._current_map = self.game_profile.parse_layer(UNKNOWN_MAP_NAME)
-        self._next_map = self.game_profile.parse_layer(UNKNOWN_MAP_NAME)
 
     def performance_stats_interval(self) -> int:
         if self._config.performance_statistics_enabled:
@@ -271,15 +270,6 @@ class Rcon(ServerCtl):
     def current_map(self, map_name: str):
         if not is_server_loading_map(map_name):
             self._current_map = self.game_profile.parse_layer(map_name)
-
-    @property
-    def next_map(self) -> Layer:
-        """Store the next map as reported by the `gamestate` command"""
-        return self._next_map
-
-    @next_map.setter
-    def next_map(self, map_name: str):
-        self._next_map = self.game_profile.parse_layer(map_name)
 
     @cached_property
     def thread_pool(self):
@@ -849,12 +839,8 @@ class Rcon(ServerCtl):
     @ttl_cache(ttl=60)
     def get_next_map(self) -> Layer:
         """Return the next map in the rotation as determined by the gameserver through the gamestate command"""
-        # On initialization this is set to UNKNOWN_MAP_NAME and isn't updated until the first time
-        # get_gamestate is called, so refresh it to make sure it is always correct
-        # especially because the next map can change due to map rotation changes
-        self.get_gamestate()
-
-        return self.next_map
+        gamestate = self.get_gamestate()
+        return self.game_profile.parse_layer_or_unknown(gamestate["next_map"]["id"])
 
     def set_map(self, map_name: str) -> None:
         with invalidates(Rcon.get_map, Rcon.get_next_map):

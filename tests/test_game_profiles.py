@@ -18,6 +18,7 @@ from rcon.game.hllv.profile import HLLV_PROFILE
 from rcon.maps import UNKNOWN_MAP_NAME, GameMode, Map, Team, parse_map_string
 from rcon.rcon import HLLRcon, HLLVRcon, Rcon, create_rcon
 from rcon.types import GameEnum, GameIntEnum, ServerInfo
+from rcon.user_config.rcon_connection_settings import RconConnectionSettingsUserConfig
 from rcon.utils import guess_map_from_log
 
 
@@ -233,6 +234,26 @@ def test_server_ctl_parses_game_state_with_selected_profile(
     assert game_state["next_map"]["map"]["id"] == expected_map_id
     assert game_state["next_map"]["id"] == "carentan_warfare"
     assert game_state["game_mode"] is GameMode(game_mode.lower())
+
+
+@pytest.mark.parametrize(
+    ("game", "rcon_type", "next_map_id"),
+    [
+        (GameEnum.HLL_WW2, HLLRcon, "hill400_warfare"),
+        (GameEnum.HLL_VIETNAM, HLLVRcon, "wdevc_warfare_day"),
+    ],
+)
+def test_get_next_map_matches_gamestate(monkeypatch, game, rcon_type, next_map_id):
+    monkeypatch.setattr(
+        RconConnectionSettingsUserConfig,
+        "load_from_db",
+        lambda **_: RconConnectionSettingsUserConfig(),
+    )
+    ctl = rcon_type(ServerInfo(game=game))
+    next_map = ctl.game_profile.parse_layer(next_map_id)
+    ctl.get_gamestate = lambda: {"next_map": next_map.model_dump()}
+
+    assert rcon_type.get_next_map.__wrapped__(ctl).id == next_map_id
 
 
 def test_game_specific_controller_surface():
