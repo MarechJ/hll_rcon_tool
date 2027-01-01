@@ -4,7 +4,7 @@ import unicodedata
 
 from dateutil import parser
 from sqlalchemy import and_, or_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from rcon.logs.loop import LogLoop
 from rcon.models import LogLine, PlayerID, enter_session
@@ -186,7 +186,10 @@ def get_historical_logs_records(
 
     name_filters = []
 
-    q = sess.query(LogLine)
+    # LogLine.to_dict() reads both players for every line, load them in bulk
+    q = sess.query(LogLine).options(
+        selectinload(LogLine.player_1), selectinload(LogLine.player_2)
+    )
     if action and not exact_action:
         q = q.filter(LogLine.type.ilike(f"%{action}%"))
     elif action and exact_action:
