@@ -3,11 +3,12 @@ import os
 from datetime import UTC, datetime
 
 from django.views.decorators.csrf import csrf_exempt
+from sqlalchemy.orm import selectinload
 
 from rcon.api_commands import get_rcon_api
 from rcon.game import get_game_profile
 from rcon.maps import Layer
-from rcon.models import Maps, enter_session
+from rcon.models import Maps, PlayerID, PlayerStats, enter_session
 from rcon.player_stats import LiveStats, get_cached_live_game_stats
 from rcon.types import GameEnum
 from rcon.user_config.rcon_server_settings import RconServerSettingsUserConfig
@@ -117,7 +118,20 @@ def get_map_scoreboard(request):
     try:
         map_id = int(data.get("map_id", None))
         with enter_session() as sess:
-            game = sess.query(Maps).filter(Maps.id == map_id).one_or_none()
+            # PlayerStats.to_dict() reads these for every player, load them in bulk
+            game = (
+                sess.query(Maps)
+                .options(
+                    selectinload(Maps.player_stats)
+                    .selectinload(PlayerStats.player)
+                    .options(
+                        selectinload(PlayerID.soldier),
+                        selectinload(PlayerID.steaminfo),
+                    )
+                )
+                .filter(Maps.id == map_id)
+                .one_or_none()
+            )
             if not game:
                 error = "No map for this ID"
                 failed = True
