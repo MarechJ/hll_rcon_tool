@@ -560,7 +560,7 @@ class Rcon(ServerCtl):
         if player is not None and "is_vip" in player:
             player_data["is_vip"] = player.get("is_vip")
         else:
-            vip_player_ids = {v[PLAYER_ID] for v in super().get_vip_ids()}
+            vip_player_ids = {v[PLAYER_ID] for v in self.get_vip_ids()}
             player_data["is_vip"] = player_data["player_id"] in vip_player_ids
 
         if player is not None and "profile" in player:
