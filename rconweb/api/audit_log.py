@@ -139,18 +139,15 @@ def get_audit_logs(request):
                 stmt = stmt.order_by(AuditLog.creation_time.desc())
 
             paged_stmt = stmt.offset((page - 1) * page_size).limit(page_size)
-            res = sess.execute(paged_stmt).scalars().all()
-            if data.get("page") is None:
-                res = [r.to_dict() for r in res]
-            else:
-                count = sess.execute(count_stmt).scalar_one()
-                res = {
-                    "audit_logs": [r.to_dict() for r in res],
-                    "page": page,
-                    "page_size": page_size,
-                    "total_pages": math.ceil(count / page_size),
-                    "total_entries": count,
-                }
+            rows = sess.execute(paged_stmt).scalars().all()
+            count = sess.execute(count_stmt).scalar_one()
+            res = {
+                "audit_logs": [r.to_dict() for r in rows],
+                "page": page,
+                "page_size": page_size,
+                "total_pages": math.ceil(count / page_size),
+                "total_entries": count,
+            }
     except Exception as e:
         logger.exception("Getting audit log failed")
         failed = True
